@@ -5,7 +5,9 @@ namespace App\Models;
 use App\Enums\SignalStatus;
 use App\Enums\SignalType;
 use Carbon\CarbonImmutable;
+use Database\Factories\SignalFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -30,6 +32,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 #[Fillable(['type', 'property_id', 'tenant_id', 'facts', 'fingerprint', 'status', 'detected_at'])]
 class Signal extends Model
 {
+    /** @use HasFactory<SignalFactory> */
+    use HasFactory;
+
     /**
      * @return BelongsTo<Property, $this>
      */

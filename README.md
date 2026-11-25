@@ -19,7 +19,7 @@ Requirements: PHP 8.3+, Composer, Node.js 22+.
 php -v                          # must be 8.3+
 composer install
 npm install
-cp .env.example .env
+cp .env.example .env            # then set ANTHROPIC_API_KEY in .env
 php artisan key:generate
 php artisan migrate:fresh --seed
 composer run dev                # app on http://localhost:8000
@@ -36,6 +36,9 @@ composer run dev                # app on http://localhost:8000
 ```bash
 php artisan test
 ```
+
+The tests never call the real Claude API: HTTP is faked, stray requests fail the test, and
+`phpunit.xml` supplies a dummy API key. Running the suite costs nothing.
 
 ## Demo data
 

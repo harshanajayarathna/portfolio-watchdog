@@ -28,6 +28,17 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('ANTHROPIC_MODEL', 'claude-sonnet-5-5'),
+        'base_url' => env('ANTHROPIC_BASE_URL', 'https://api.anthropic.com'),
+        'version' => '2023-06-01',
+        // How hard the model thinks: low | medium | high | xhigh | max. Medium keeps a daily scan affordable.
+        'effort' => env('ANTHROPIC_EFFORT', 'medium'),
+        'max_tokens' => 16000,
+        'timeout_seconds' => 120,
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

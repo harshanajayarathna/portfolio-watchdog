@@ -35,6 +35,57 @@ function scanDate(): CarbonImmutable
 }
 
 /**
+ * A valid AI proposal, with optional overrides.
+ *
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function validProposal(array $overrides = []): array
+{
+    return [
+        'priority' => 'low',
+        'summary' => 'Reliable tenant is 3 days late; likely an oversight.',
+        'reasoning' => 'Six months of on-time payments suggests a missed automatic payment.',
+        'action_type' => 'text_tenant',
+        'draft_message' => 'Hi Sam, just a friendly reminder that this week\'s rent of $650 is outstanding. [Property Manager]',
+        ...$overrides,
+    ];
+}
+
+/**
+ * A fake Messages API response body. Pass an array for JSON output, or a string for raw text.
+ *
+ * @param  array<string, mixed>|string  $output
+ * @return array<string, mixed>
+ */
+function claudeBody(array|string $output, string $stopReason = 'end_turn'): array
+{
+    return [
+        'id' => 'msg_test',
+        'type' => 'message',
+        'role' => 'assistant',
+        'model' => 'claude-sonnet-5-5',
+        'content' => [
+            // Adaptive thinking adds a thinking block before the answer.
+            ['type' => 'thinking', 'thinking' => '', 'signature' => 'sig'],
+            ['type' => 'text', 'text' => is_array($output) ? json_encode($output) : $output],
+        ],
+        'stop_reason' => $stopReason,
+        'usage' => ['input_tokens' => 1200, 'output_tokens' => 350],
+    ];
+}
+
+/**
+ * A fake Messages API error body.
+ *
+ * @return array<string, mixed>
+ */
+function claudeError(string $type, string $message): array
+{
+    return ['type' => 'error', 'error' => ['type' => $type, 'message' => $message]];
+}
+
+/**
  * Creates weekly rent payments, newest first.
  * Each entry in $daysLate is how late that week was paid, or null if still unpaid.
  *
