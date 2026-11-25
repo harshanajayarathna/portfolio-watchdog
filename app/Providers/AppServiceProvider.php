@@ -2,6 +2,13 @@
 
 namespace App\Providers;
 
+use App\Watchdog\Checks\Check;
+use App\Watchdog\Checks\ComplianceDueCheck;
+use App\Watchdog\Checks\InspectionDueCheck;
+use App\Watchdog\Checks\LateRentCheck;
+use App\Watchdog\Checks\LeaseExpiryCheck;
+use App\Watchdog\Checks\RepeatMaintenanceCheck;
+use App\Watchdog\WatchdogScanner;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +22,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // The rule checks the scanner runs. Add a new check here.
+        $this->app->when(WatchdogScanner::class)
+            ->needs(Check::class)
+            ->give([
+                LateRentCheck::class,
+                RepeatMaintenanceCheck::class,
+                InspectionDueCheck::class,
+                LeaseExpiryCheck::class,
+                ComplianceDueCheck::class,
+            ]);
     }
 
     /**

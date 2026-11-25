@@ -15,11 +15,12 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
+        // Demo login for reviewers (password is "password", set by UserFactory).
         User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+            'name' => 'Demo Property Manager',
+            'email' => 'demo@example.com',
         ]);
+
+        $this->call(PortfolioSeeder::class);
     }
 }
