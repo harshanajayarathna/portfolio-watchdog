@@ -25,6 +25,28 @@ php artisan migrate:fresh --seed
 composer run dev                # app on http://localhost:8000
 ```
 
+### Running a scan
+
+```bash
+php artisan watchdog:scan
+```
+
+This runs the rule checks, stores any new issues, then asks Claude to assess each new issue
+and propose actions. Running it again is safe: known issues are skipped and never sent to the
+AI twice. If the API key or model is wrong, the scan stops with a clear error and the issues
+it found are assessed on the next run.
+
+### Daily schedule
+
+The scan is scheduled for **7:00am New Zealand time** every day (`routes/console.php`),
+including across daylight saving changes. Locally, run the scheduler with:
+
+```bash
+php artisan schedule:work       # or check it with: php artisan schedule:list
+```
+
+In production, add the standard Laravel cron entry: `* * * * * php artisan schedule:run`.
+
 ### Demo login
 
 | Email              | Password   |
