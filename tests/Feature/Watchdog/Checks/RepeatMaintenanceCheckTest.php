@@ -51,7 +51,19 @@ it('includes the current tenant so access can be arranged', function () {
     $signal = (new RepeatMaintenanceCheck)->run(scanDate())->first();
 
     expect($signal->tenantId)->toBe($tenant->id)
+        ->and($signal->facts['occupied'])->toBeTrue()
         ->and($signal->facts['tenant_first_name'])->toBe('Ana');
+});
+
+it('states that a vacant property is not occupied', function () {
+    jobAt($this->property, MaintenanceCategory::Plumbing, 50);
+    jobAt($this->property, MaintenanceCategory::Plumbing, 20);
+    jobAt($this->property, MaintenanceCategory::Plumbing, 5);
+
+    $facts = (new RepeatMaintenanceCheck)->run(scanDate())->first()->facts;
+
+    expect($facts['occupied'])->toBeFalse()
+        ->and($facts['tenant_first_name'])->toBeNull();
 });
 
 it('includes the 90th day in the window', function () {

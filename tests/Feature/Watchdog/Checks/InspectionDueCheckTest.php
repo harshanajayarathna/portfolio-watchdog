@@ -59,6 +59,7 @@ it('includes the current tenant so the notice can be personalised', function () 
     $signal = (new InspectionDueCheck)->run(scanDate())->first();
 
     expect($signal->tenantId)->toBe($current->id)
+        ->and($signal->facts['occupied'])->toBeTrue()
         ->and($signal->facts['tenant_first_name'])->toBe('Mere');
 });
 
@@ -73,12 +74,13 @@ it('treats a tenant past their fixed term as still current (periodic tenancy)', 
     expect((new InspectionDueCheck)->run(scanDate())->first()->facts['tenant_first_name'])->toBe('Tama');
 });
 
-it('reports no tenant for a vacant property', function () {
+it('states that a vacant property is not occupied', function () {
     Property::factory()->create(['next_inspection_due' => scanDate()->subDays(3)]);
 
     $signal = (new InspectionDueCheck)->run(scanDate())->first();
 
     expect($signal->tenantId)->toBeNull()
+        ->and($signal->facts['occupied'])->toBeFalse()
         ->and($signal->facts['tenant_first_name'])->toBeNull();
 });
 

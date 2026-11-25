@@ -51,6 +51,7 @@ class RepeatMaintenanceCheck implements Check
             // Includes the latest job, so one more repeat job raises a fresh signal.
             fingerprint: "repeat_maintenance:property:{$latest->property_id}:{$category}:job:{$latest->id}",
             facts: [
+                'occupied' => $tenant !== null,
                 // A tradesperson visit means arranging access with the tenant.
                 'tenant_first_name' => $tenant?->firstName(),
                 'category' => $category,

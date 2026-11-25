@@ -43,7 +43,17 @@ it('includes the current tenant so access can be arranged', function () {
     $signal = (new ComplianceDueCheck)->run(scanDate())->first();
 
     expect($signal->tenantId)->toBe($tenant->id)
+        ->and($signal->facts['occupied'])->toBeTrue()
         ->and($signal->facts['tenant_first_name'])->toBe('Hemi');
+});
+
+it('states that a vacant property is not occupied', function () {
+    Property::factory()->create(['healthy_homes_compliance_due' => scanDate()->addDays(12)]);
+
+    $facts = (new ComplianceDueCheck)->run(scanDate())->first()->facts;
+
+    expect($facts['occupied'])->toBeFalse()
+        ->and($facts['tenant_first_name'])->toBeNull();
 });
 
 // Near misses ----------------------------------------------------------------

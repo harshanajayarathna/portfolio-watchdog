@@ -42,6 +42,8 @@ class InspectionDueCheck implements Check
             // Includes the status, so "due soon" escalating to "overdue" raises a fresh signal.
             fingerprint: "inspection_due:property:{$property->id}:due:{$property->next_inspection_due->toDateString()}:{$due['status']}",
             facts: [
+                // Stated outright so the AI never has to guess what a missing name means.
+                'occupied' => $tenant !== null,
                 // The inspection notice goes to the tenant, so the AI needs a name to address it to.
                 'tenant_first_name' => $tenant?->firstName(),
                 'next_inspection_due' => $property->next_inspection_due->toDateString(),

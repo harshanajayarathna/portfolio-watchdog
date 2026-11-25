@@ -141,6 +141,7 @@ return [
                 'tenant' => ['name' => 'Mohammad Karimi', 'weekly_rent' => 720.0, 'lease_end' => '2027-03-01'],
             ],
             'facts' => [
+                'occupied' => true,
                 'tenant_first_name' => 'Mohammad',
                 'category' => 'plumbing',
                 'job_count' => 3,
@@ -169,6 +170,7 @@ return [
                 'tenant' => ['name' => 'Mere Walker', 'weekly_rent' => 690.0, 'lease_end' => '2027-04-30'],
             ],
             'facts' => [
+                'occupied' => true,
                 'tenant_first_name' => 'Mere',
                 'next_inspection_due' => '2026-11-04',
                 'last_inspection_date' => '2026-08-05',
@@ -224,6 +226,7 @@ return [
             ],
             'facts' => [
                 'requirement' => 'Healthy Homes Standards compliance',
+                'occupied' => true,
                 'tenant_first_name' => 'Alta',
                 'compliance_due' => '2026-12-07',
                 'status' => 'due_soon',
@@ -275,6 +278,7 @@ return [
                 'tenant' => ['name' => 'Tama Rewi', 'weekly_rent' => 680.0, 'lease_end' => '2027-06-30'],
             ],
             'facts' => [
+                'occupied' => true,
                 'tenant_first_name' => 'Tama',
                 'next_inspection_due' => '2026-12-05',
                 'last_inspection_date' => '2026-09-05',
@@ -327,6 +331,7 @@ return [
                 'tenant' => ['name' => 'Isla Morgan', 'weekly_rent' => 540.0, 'lease_end' => '2027-05-10'],
             ],
             'facts' => [
+                'occupied' => true,
                 'tenant_first_name' => 'Isla',
                 'category' => 'other',
                 'job_count' => 3,
@@ -393,6 +398,7 @@ return [
             ],
             'facts' => [
                 'requirement' => 'Healthy Homes Standards compliance',
+                'occupied' => true,
                 'tenant_first_name' => 'Sione',
                 'compliance_due' => '2026-11-20',
                 'status' => 'overdue',
@@ -413,6 +419,7 @@ return [
                 'owner_name' => 'Peter Lawson',
             ],
             'facts' => [
+                'occupied' => false,
                 'tenant_first_name' => null,
                 'next_inspection_due' => '2026-11-11',
                 'last_inspection_date' => '2026-08-11',
@@ -472,7 +479,8 @@ return [
                 'payment_history' => $paymentHistory('2026-11-13', $oftenLate),
             ],
             'accepted_priorities' => ['medium', 'high'],
-            'accepted_action_sets' => [['text_tenant'], ['text_tenant', 'email_owner']],
+            // Text now, plus an internal follow-up task, is also a sound response.
+            'accepted_action_sets' => [['text_tenant'], ['text_tenant', 'email_owner'], ['text_tenant', 'create_task']],
             'requires_approval' => true,
         ],
 
@@ -487,6 +495,7 @@ return [
                 'tenant' => ['name' => 'Grace Liu', 'weekly_rent' => 820.0, 'lease_end' => '2027-02-14'],
             ],
             'facts' => [
+                'occupied' => true,
                 'tenant_first_name' => 'Grace',
                 'category' => 'plumbing',
                 'job_count' => 3,
@@ -546,6 +555,7 @@ return [
                 'tenant' => ['name' => 'Emma Clarke', 'weekly_rent' => 580.0, 'lease_end' => '2027-01-31'],
             ],
             'facts' => [
+                'occupied' => true,
                 'tenant_first_name' => 'Emma',
                 'category' => 'plumbing',
                 'job_count' => 3,
@@ -575,6 +585,7 @@ return [
                 'tenant' => ['name' => 'Ben Ngata', 'weekly_rent' => 890.0, 'lease_end' => '2027-06-15'],
             ],
             'facts' => [
+                'occupied' => true,
                 'tenant_first_name' => 'Ben',
                 'category' => 'electrical',
                 'job_count' => 3,

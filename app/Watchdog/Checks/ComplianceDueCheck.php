@@ -43,6 +43,7 @@ class ComplianceDueCheck implements Check
             fingerprint: "compliance_due:property:{$property->id}:due:{$dueDate->toDateString()}:{$due['status']}",
             facts: [
                 'requirement' => 'Healthy Homes Standards compliance',
+                'occupied' => $tenant !== null,
                 // Compliance work usually needs access to the home, which means contacting the tenant.
                 'tenant_first_name' => $tenant?->firstName(),
                 'compliance_due' => $dueDate->toDateString(),

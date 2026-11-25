@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Priority;
+use App\Enums\SignalType;
 use App\Watchdog\Evals\EvalScenario;
 use App\Watchdog\Evals\EvalScenarios;
 
@@ -25,6 +26,16 @@ it('gives the reliable and habitual 5-days-late tenants non-overlapping prioriti
         array_map(fn (Priority $priority) => $priority->value, $priorities('late_rent_reliable_5_days')),
         array_map(fn (Priority $priority) => $priority->value, $priorities('late_rent_habitual_5_days')),
     ))->toBe([]);
+});
+
+it('states whether the property is occupied in property-level scenarios, like the real checks', function () {
+    $propertyLevel = array_filter(
+        EvalScenarios::load()->scenarios,
+        fn (EvalScenario $scenario) => in_array($scenario->type, [SignalType::InspectionDue, SignalType::ComplianceDue, SignalType::RepeatMaintenance], true),
+    );
+
+    expect($propertyLevel)->toHaveCount(10)
+        ->each(fn ($scenario) => $scenario->facts->toHaveKey('occupied'));
 });
 
 it('flags the lease-deadline scenario for human review', function () {
