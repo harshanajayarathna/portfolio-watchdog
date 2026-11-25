@@ -40,6 +40,15 @@ php artisan test
 The tests never call the real Claude API: HTTP is faked, stray requests fail the test, and
 `phpunit.xml` supplies a dummy API key. Running the suite costs nothing.
 
+## Known limitations
+
+- **Legal points from the model's own knowledge.** The prompt gives the AI a short summary of
+  relevant New Zealand rules, but it may also raise legal points from its general knowledge
+  (for example, the "rent 5 working days late on three occasions" ground). These are framed
+  cautiously and every message is reviewed by a human, but they are not checked against an
+  approved source. In production I would give the AI an approved rules summary maintained by
+  the business and instruct it to rely only on that.
+
 ## Demo data
 
 `database/seeders/PortfolioSeeder.php` creates 20 Wellington-region rentals with six planted
