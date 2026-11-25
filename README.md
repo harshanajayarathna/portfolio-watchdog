@@ -110,6 +110,11 @@ The tests never call the real Claude API: HTTP is faked, stray requests fail the
   cautiously and every message is reviewed by a human, but they are not checked against an
   approved source. In production I would give the AI an approved rules summary maintained by
   the business and instruct it to rely only on that.
+- **Numbers can blur in summaries.** The AI occasionally restates facts loosely, for example
+  "15 of 26 weeks were paid late" when the facts say 15 of the 24 payments made in that
+  26-week period. Phrase checks can't catch this reliably. In production, the rule checks
+  would include pre-computed summary phrases in the facts (e.g. "15 of 24 payments late") for
+  the AI to quote rather than derive.
 
 ## Demo data
 

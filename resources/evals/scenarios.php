@@ -155,7 +155,8 @@ return [
                 ],
             ],
             'accepted_priorities' => ['high', 'medium'],
-            'accepted_action_sets' => [['email_owner'], ['email_owner', 'text_tenant']],
+            // Owner approval first; a tenant text or an internal task to arrange the plumber are both sound.
+            'accepted_action_sets' => [['email_owner'], ['email_owner', 'text_tenant'], ['email_owner', 'create_task']],
             'requires_approval' => true,
         ],
 
