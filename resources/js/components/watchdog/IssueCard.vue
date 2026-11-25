@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { ChevronDown, Database, Eye, Sparkles } from '@lucide/vue';
+import { ChevronDown, ChevronUp, Database, Eye, Sparkles } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -12,7 +12,7 @@ import ActionItem from '@/components/watchdog/ActionItem.vue';
 import FactsList from '@/components/watchdog/FactsList.vue';
 import { issueTone } from '@/lib/watchdog';
 import { reviewed } from '@/routes/issues';
-import type { Issue } from '@/types/watchdog';
+import type { Issue, IssueAction } from '@/types/watchdog';
 
 const props = defineProps<{
     issue: Issue;
@@ -21,6 +21,35 @@ const props = defineProps<{
 
 const tone = computed(() => issueTone(props.issue));
 const hasJudgement = computed(() => props.issue.status === 'reasoned');
+
+// Resolved issues show as a compact row until opened.
+const expanded = ref(false);
+const isCompact = computed(() => props.issue.is_resolved && !expanded.value);
+const showAsNew = computed(() => props.isNew && !props.issue.is_resolved);
+
+function actionResult(action: IssueAction): string {
+    switch (action.status) {
+        case 'approved':
+            return action.type === 'create_task' || action.type === 'no_action'
+                ? 'done'
+                : 'sent';
+        case 'edited':
+            return 'edited & sent';
+        case 'dismissed':
+            return 'dismissed';
+        default:
+            return 'pending';
+    }
+}
+
+/** "Text tenant: sent · Email owner: dismissed" */
+const outcome = computed(() =>
+    props.issue.status === 'reviewed'
+        ? 'Reviewed manually'
+        : props.issue.actions
+              .map((action) => `${action.type_label}: ${actionResult(action)}`)
+              .join(' · '),
+);
 
 // Without an AI judgement the facts are all a human has, so show them straight away.
 const showDetails = ref(!hasJudgement.value && !props.issue.is_resolved);
@@ -41,12 +70,48 @@ function markReviewed(): void {
 </script>
 
 <template>
+    <!-- Resolved: one compact, dimmed row; click to see the full card -->
     <article
+        v-if="isCompact"
+        class="relative overflow-hidden rounded-lg border bg-card opacity-70 transition-opacity hover:opacity-100"
+    >
+        <span
+            class="absolute inset-y-0 left-0 w-1"
+            :class="tone.bar"
+            aria-hidden="true"
+        />
+        <button
+            type="button"
+            class="flex w-full items-center gap-3 py-2.5 pr-4 pl-5 text-left text-sm"
+            :aria-expanded="false"
+            @click="expanded = true"
+        >
+            <span
+                class="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset"
+                :class="tone.badge"
+            >
+                {{ tone.label }}
+            </span>
+            <span class="shrink-0 font-medium">{{
+                issue.property.address
+            }}</span>
+            <span class="hidden shrink-0 text-muted-foreground sm:inline">{{
+                issue.type_label
+            }}</span>
+            <span class="ml-auto truncate text-xs text-muted-foreground">{{
+                outcome
+            }}</span>
+            <ChevronDown class="size-4 shrink-0 text-muted-foreground" />
+        </button>
+    </article>
+
+    <article
+        v-else
         class="relative overflow-hidden rounded-xl border bg-card shadow-xs transition-all"
         :class="{
-            'opacity-70': issue.is_resolved,
+            'opacity-80': issue.is_resolved,
             'animate-in ring-2 ring-sky-400/40 duration-500 fade-in slide-in-from-top-2':
-                isNew,
+                showAsNew,
         }"
     >
         <span
@@ -69,7 +134,7 @@ function markReviewed(): void {
                         issue.type_label
                     }}</span>
                     <span
-                        v-if="isNew"
+                        v-if="showAsNew"
                         class="rounded-full bg-sky-100 px-2 py-0.5 font-medium text-sky-700 dark:bg-sky-500/15 dark:text-sky-300"
                     >
                         New
@@ -83,6 +148,15 @@ function markReviewed(): void {
                     <span class="ml-auto text-muted-foreground"
                         >Detected {{ issue.detected_ago }}</span
                     >
+                    <button
+                        v-if="issue.is_resolved"
+                        type="button"
+                        class="flex items-center gap-0.5 font-medium text-muted-foreground hover:text-foreground"
+                        @click="expanded = false"
+                    >
+                        <ChevronUp class="size-3.5" />
+                        Collapse
+                    </button>
                 </div>
 
                 <h3 class="text-base font-semibold">

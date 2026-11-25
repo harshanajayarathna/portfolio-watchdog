@@ -29,8 +29,11 @@ class IssuesController extends Controller
             ->get()
             ->filter(fn (Signal $signal) => ! $signal->isResolved() || $signal->resolvedAt()?->gte($startOfToday))
             ->sortBy([
-                fn (Signal $a, Signal $b) => $this->displayOrder($a) <=> $this->displayOrder($b),
+                // Open issues first; within open and within resolved, always by urgency.
+                fn (Signal $a, Signal $b) => [$a->isResolved(), $this->urgency($a)] <=> [$b->isResolved(), $this->urgency($b)],
                 fn (Signal $a, Signal $b) => $b->detected_at <=> $a->detected_at,
+                // Issues from the same scan share detected_at: fall back to a stable order.
+                fn (Signal $a, Signal $b) => $a->id <=> $b->id,
             ])
             ->values();
 
@@ -43,14 +46,13 @@ class IssuesController extends Controller
     }
 
     /**
-     * Open issues first (most urgent at the top), resolved ones last.
+     * Lower = more urgent. Used for open and resolved issues alike.
      */
-    private function displayOrder(Signal $signal): int
+    private function urgency(Signal $signal): int
     {
         return match (true) {
-            $signal->isResolved() => 9,
             // The AI couldn't assess it, so we don't know how serious it is: show it first.
-            $signal->status === SignalStatus::NeedsReview => 0,
+            in_array($signal->status, [SignalStatus::NeedsReview, SignalStatus::Reviewed], true) => 0,
             $signal->priority === Priority::High => 1,
             $signal->priority === Priority::Medium => 2,
             $signal->priority === Priority::Low => 3,

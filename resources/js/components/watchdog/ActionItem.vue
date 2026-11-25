@@ -14,7 +14,8 @@ import {
     TriangleAlert,
     X,
 } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { useResizeObserver } from '@vueuse/core';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -46,10 +47,6 @@ const APPROVE_LABELS: Record<ActionType, string> = {
     no_action: 'Acknowledge',
 };
 
-/** Messages longer than this start collapsed to their first 4 lines. */
-const LONG_MESSAGE_LINES = 4;
-const LONG_MESSAGE_CHARACTERS = 320;
-
 const editing = ref(false);
 const editedMessage = ref('');
 const expanded = ref(false);
@@ -57,16 +54,38 @@ const processing = ref<'approve' | 'dismiss' | null>(null);
 const error = ref<string | undefined>();
 
 const isPending = computed(() => props.action.status === 'pending');
+const isSent = computed(
+    () =>
+        props.action.status === 'approved' || props.action.status === 'edited',
+);
 const hasMessage = computed(() => props.action.draft_message !== null);
 const shownMessage = computed(
     () => props.action.final_message ?? props.action.draft_message ?? '',
 );
-const messageParts = computed(() => splitPlaceholders(shownMessage.value));
-const isLong = computed(
-    () =>
-        shownMessage.value.split('\n').length > LONG_MESSAGE_LINES ||
-        shownMessage.value.length > LONG_MESSAGE_CHARACTERS,
+
+// Collapsed, blank lines are dropped (e.g. after "Subject: ...") so the preview shows real content.
+const messageParts = computed(() =>
+    splitPlaceholders(
+        expanded.value
+            ? shownMessage.value
+            : shownMessage.value.replace(/\n\s*\n/g, '\n'),
+    ),
 );
+
+// "Show full message" only when the text really is taller than the 4-line preview.
+const clipBox = useTemplateRef<HTMLElement>('clipBox');
+const messageText = useTemplateRef<HTMLElement>('messageText');
+const overflows = ref(false);
+
+function measureOverflow(): void {
+    if (!expanded.value && clipBox.value && messageText.value) {
+        overflows.value =
+            messageText.value.offsetHeight > clipBox.value.clientHeight + 1;
+    }
+}
+
+useResizeObserver(messageText, measureOverflow);
+watch(messageParts, () => nextTick(measureOverflow));
 
 function startEditing(warning?: string): void {
     editedMessage.value = props.action.draft_message ?? '';
@@ -141,18 +160,39 @@ function submitDismissal(): void {
                 >
             </div>
 
+            <!-- Before a decision: does it need approval? After: what happened. -->
+            <template v-if="isPending">
+                <span
+                    v-if="action.requires_approval"
+                    class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-600/20 ring-inset dark:bg-amber-500/10 dark:text-amber-300"
+                >
+                    <ShieldAlert class="size-3" />
+                    Needs your approval
+                </span>
+                <span
+                    v-else
+                    class="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-500/20 ring-inset dark:bg-slate-500/10 dark:text-slate-300"
+                >
+                    Low risk · approval optional
+                </span>
+            </template>
             <span
-                v-if="action.requires_approval"
-                class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-600/20 ring-inset dark:bg-amber-500/10 dark:text-amber-300"
+                v-else-if="isSent"
+                class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-600/20 ring-inset dark:bg-emerald-500/10 dark:text-emerald-300"
             >
-                <ShieldAlert class="size-3" />
-                Needs your approval
+                <CircleCheck class="size-3" />
+                {{
+                    hasMessage && action.type !== 'create_task'
+                        ? 'Sent (simulated)'
+                        : 'Done'
+                }}
             </span>
             <span
                 v-else
                 class="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-500/20 ring-inset dark:bg-slate-500/10 dark:text-slate-300"
             >
-                Low risk · approval optional
+                <X class="size-3" />
+                Dismissed
             </span>
         </div>
 
@@ -169,25 +209,48 @@ function submitDismissal(): void {
                 <InputError :message="error" />
             </div>
 
-            <!-- Reading: first 4 lines, expandable to full height; placeholders highlighted -->
+            <!--
+                Reading: the first 4 whole lines, expandable to full height.
+                The clip box is exactly 4 line-heights tall (4lh) with "overflow: clip", which,
+                unlike "overflow: hidden", can never be scrolled, so text always starts at the top.
+            -->
             <div v-else class="mt-3">
-                <p
-                    class="rounded-md border bg-background px-3 py-2 text-sm leading-relaxed whitespace-pre-line"
-                    :class="{
-                        'line-clamp-4': isLong && !expanded,
-                        'line-through': action.status === 'dismissed',
-                    }"
+                <div
+                    class="rounded-md border bg-background px-3 py-2 text-sm leading-relaxed"
                 >
-                    <template v-for="(part, index) in messageParts" :key="index"
-                        ><mark
-                            v-if="part.isPlaceholder"
-                            class="rounded bg-amber-100 px-0.5 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200"
-                            >{{ part.text }}</mark
-                        ><template v-else>{{ part.text }}</template></template
+                    <div
+                        ref="clipBox"
+                        class="relative overflow-clip"
+                        :class="{ 'max-h-[4lh]': !expanded }"
                     >
-                </p>
+                        <p
+                            ref="messageText"
+                            class="whitespace-pre-line"
+                            :class="{
+                                'line-through': action.status === 'dismissed',
+                            }"
+                        >
+                            <template
+                                v-for="(part, index) in messageParts"
+                                :key="index"
+                                ><mark
+                                    v-if="part.isPlaceholder"
+                                    class="rounded bg-amber-100 px-0.5 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200"
+                                    >{{ part.text }}</mark
+                                ><template v-else>{{
+                                    part.text
+                                }}</template></template
+                            >
+                        </p>
+                        <div
+                            v-if="overflows && !expanded"
+                            class="pointer-events-none absolute inset-x-0 bottom-0 h-lh bg-linear-to-t from-background to-transparent"
+                            aria-hidden="true"
+                        />
+                    </div>
+                </div>
                 <button
-                    v-if="isLong"
+                    v-if="overflows || expanded"
                     type="button"
                     class="mt-1.5 flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
                     @click="expanded = !expanded"
@@ -279,11 +342,6 @@ function submitDismissal(): void {
                 action.status === 'edited' ? 'Edited and approved' : 'Approved'
             }}
             by {{ action.decided_by }} · {{ action.decided_ago }}
-            <span
-                v-if="hasMessage && action.type !== 'create_task'"
-                class="font-normal text-muted-foreground"
-                >· sent (simulated)</span
-            >
         </p>
     </div>
 </template>

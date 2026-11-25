@@ -2,6 +2,7 @@
 import { Head, router, usePage } from '@inertiajs/vue3';
 import {
     BadgeCheck,
+    ChevronDown,
     CircleCheck,
     CircleX,
     Inbox,
@@ -10,8 +11,13 @@ import {
     Sparkles,
     UserCheck,
 } from '@lucide/vue';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import IssueCard from '@/components/watchdog/IssueCard.vue';
 import ResetDemoDialog from '@/components/watchdog/ResetDemoDialog.vue';
 import ScanProgress from '@/components/watchdog/ScanProgress.vue';
@@ -27,7 +33,7 @@ defineOptions({
     },
 });
 
-defineProps<{
+const props = defineProps<{
     issues: Issue[];
     stats: IssueStats;
     propertyCount: number;
@@ -36,6 +42,15 @@ defineProps<{
 
 const page = usePage();
 const scanning = ref(false);
+const showResolved = ref(true);
+
+// The server already sorts by urgency; splitting keeps that order in both groups.
+const openIssues = computed(() =>
+    props.issues.filter((issue) => !issue.is_resolved),
+);
+const resolvedIssues = computed(() =>
+    props.issues.filter((issue) => issue.is_resolved),
+);
 
 // Remember which issues the latest scan found, so they stay highlighted while you work.
 watch(
@@ -133,10 +148,10 @@ function scanNow(): void {
         <!-- Scan in progress -->
         <ScanProgress v-if="scanning" :property-count="propertyCount" />
 
-        <!-- Issues -->
-        <div v-if="issues.length" class="space-y-4">
+        <!-- Open issues, most urgent first -->
+        <div v-if="openIssues.length" class="space-y-4">
             <IssueCard
-                v-for="issue in issues"
+                v-for="issue in openIssues"
                 :key="issue.id"
                 :issue="issue"
                 :is-new="highlightedIssueIds.includes(issue.id)"
@@ -144,7 +159,45 @@ function scanNow(): void {
         </div>
 
         <div
-            v-else-if="!scanning"
+            v-else-if="resolvedIssues.length && !scanning"
+            class="flex items-center gap-3 rounded-xl border border-dashed px-5 py-4 text-sm text-muted-foreground"
+        >
+            <CircleCheck
+                class="size-4 text-emerald-600 dark:text-emerald-400"
+            />
+            All caught up: nothing is waiting for you.
+        </div>
+
+        <!-- Resolved today: compact rows at the bottom -->
+        <Collapsible
+            v-if="resolvedIssues.length"
+            v-model:open="showResolved"
+            class="space-y-3 pt-2"
+        >
+            <CollapsibleTrigger as-child>
+                <button
+                    type="button"
+                    class="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
+                >
+                    <ChevronDown
+                        class="size-4 transition-transform"
+                        :class="{ '-rotate-90': !showResolved }"
+                    />
+                    Resolved today ({{ resolvedIssues.length }})
+                </button>
+            </CollapsibleTrigger>
+            <CollapsibleContent class="space-y-2">
+                <IssueCard
+                    v-for="issue in resolvedIssues"
+                    :key="issue.id"
+                    :issue="issue"
+                    :is-new="false"
+                />
+            </CollapsibleContent>
+        </Collapsible>
+
+        <div
+            v-if="!issues.length && !scanning"
             class="flex flex-col items-center rounded-xl border border-dashed px-6 py-14 text-center"
         >
             <div

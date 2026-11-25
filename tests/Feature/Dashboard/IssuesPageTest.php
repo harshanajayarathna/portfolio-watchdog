@@ -55,6 +55,20 @@ it('signs drafts with the viewer\'s name and lists placeholders still to fill in
         ->where('issues.0.actions.0.placeholders', ['[date/time]']));
 });
 
+it('keeps resolved issues in priority order too', function () {
+    $decided = [['action_type' => 'text_tenant', 'status' => ActionStatus::Approved, 'decided_at' => now()]];
+    $low = assessedIssue('low', $decided);
+    $high = assessedIssue('high', $decided);
+    $medium = assessedIssue('medium', $decided);
+    $openLow = assessedIssue('low');
+
+    $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('issues.0.id', $openLow->id) // open issues always come first
+        ->where('issues.1.id', $high->id)
+        ->where('issues.2.id', $medium->id)
+        ->where('issues.3.id', $low->id));
+});
+
 it('keeps issues resolved today (at the bottom) but hides older resolved ones', function () {
     $open = assessedIssue('low');
     $resolvedToday = assessedIssue('high', [['action_type' => 'text_tenant', 'status' => ActionStatus::Approved, 'decided_at' => now()]]);
