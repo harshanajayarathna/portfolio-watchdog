@@ -13,14 +13,14 @@ function overdueComplianceAnswer(): array
     ]);
 }
 
-it('runs one scenario and prints the score, tokens and cost estimate', function () {
+it('runs one scenario and prints the score, tokens and cost', function () {
     Http::fake(['api.anthropic.com/*' => Http::response(claudeBody(overdueComplianceAnswer()))]);
 
     $this->artisan('watchdog:eval', ['--only' => 'compliance_overdue_5_days'])
         ->expectsOutputToContain('✓ compliance_overdue_5_days')
         ->expectsOutputToContain('Score: 1/1')
         // One expectation per printed line: Laravel matches each against a separate write.
-        ->expectsOutputToContain('Tokens: 1,200 in / 350 out · cost estimate: $0.0059 USD')
+        ->expectsOutputToContain('Tokens: 1,200 in / 350 out · cost: $0.0059 USD')
         ->assertSuccessful();
 
     expect(EvalRun::sole()->only)->toBe('compliance_overdue_5_days');

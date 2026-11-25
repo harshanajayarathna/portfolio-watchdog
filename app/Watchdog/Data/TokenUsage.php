@@ -20,7 +20,8 @@ final class TokenUsage
     }
 
     /**
-     * Estimated cost in USD, from the configured per-million-token prices.
+     * Cost in USD at the configured per-million-token prices (thinking tokens are billed,
+     * and counted, as output).
      */
     public static function costEstimate(int $inputTokens, int $outputTokens): float
     {

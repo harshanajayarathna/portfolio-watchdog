@@ -192,7 +192,7 @@ onBeforeUnmount(() => clearInterval(timer));
                         </div>
                         <div>
                             <dt class="text-xs text-muted-foreground">
-                                Cost (estimate)
+                                Cost
                             </dt>
                             <dd class="tabular-nums">
                                 ${{ run.cost_estimate.toFixed(2) }} USD

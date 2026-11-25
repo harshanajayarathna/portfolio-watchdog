@@ -45,7 +45,7 @@ class WatchdogEvalCommand extends Command
         $this->line("<options=bold>Score: {$run->scenarios_passed}/{$run->scenarios_total}</>");
         $this->line("Model {$run->model} · prompt {$run->prompt_version}");
         $this->line(sprintf(
-            'Tokens: %s in / %s out · cost estimate: $%.4f USD · time: %.1fs',
+            'Tokens: %s in / %s out · cost: $%.4f USD · time: %.1fs',
             number_format($run->input_tokens),
             number_format($run->output_tokens),
             (float) $run->cost_estimate,
