@@ -34,7 +34,7 @@ class TenantFactory extends Factory
     }
 
     /**
-     * NZ mobile format, e.g. "021 555 0142".
+     * NZ mobile format, e.g. "021 000 0000".
      */
     public static function nzMobile(): string
     {

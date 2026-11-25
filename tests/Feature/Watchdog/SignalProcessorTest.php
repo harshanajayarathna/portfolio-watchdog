@@ -19,7 +19,7 @@ beforeEach(function () {
     $tenant = Tenant::factory()->create([
         'name' => 'Sam Tenant',
         'email' => 'sam@example.com',
-        'phone' => '021 555 0142',
+        'phone' => '021 000 0000',
     ]);
 
     $this->signal = Signal::factory()->create([
@@ -88,6 +88,6 @@ it('shares names with the AI but never emails or phone numbers', function () {
 
     Http::assertSent(fn (Request $request) => str_contains($request['messages'][0]['content'], 'Sam Tenant')
         && ! str_contains($request['messages'][0]['content'], 'sam@example.com')
-        && ! str_contains($request['messages'][0]['content'], '021 555 0142')
+        && ! str_contains($request['messages'][0]['content'], '021 000 0000')
         && ! str_contains($request['messages'][0]['content'], $ownerEmail));
 });

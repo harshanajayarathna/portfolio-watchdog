@@ -290,8 +290,9 @@ database/seeders/PortfolioSeeder.php    20 rentals, six planted problems, near m
 ## Demo data
 
 `database/seeders/PortfolioSeeder.php` creates 20 Wellington-region rentals with six planted
-problems and several near misses that should **not** be flagged. All names are fake, and all
-dates are relative to today (NZ time), so the demo works whenever you seed it.
+problems and several near misses that should **not** be flagged. Addresses are illustrative;
+all names are fake. All dates are relative to today (NZ time), so the demo works whenever you
+seed it.
 
 | Planted problem                                   | Property                     |
 | ------------------------------------------------- | ---------------------------- |
