@@ -13,7 +13,7 @@ class ActivityLogController extends Controller
     /** Filter tabs on the page, and the events each one shows. */
     private const FILTERS = [
         'scans' => ['scan_completed', 'scan_stopped', 'demo_reset'],
-        'ai' => ['ai_call', 'signal_needs_review'],
+        'ai' => ['ai_call', 'signal_needs_review', 'eval_run'],
         'decisions' => ['action_approved', 'action_edited_and_approved', 'action_dismissed', 'signal_reviewed'],
     ];
 

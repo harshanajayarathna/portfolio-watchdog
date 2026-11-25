@@ -37,6 +37,10 @@ return [
         'effort' => env('ANTHROPIC_EFFORT', 'medium'),
         'max_tokens' => 16000,
         'timeout_seconds' => 120,
+        // USD per million tokens, for the eval cost *estimate*. Defaults are Claude Sonnet 5's
+        // published prices; set the real prices for your model in .env.
+        'price_input_per_mtok' => (float) env('ANTHROPIC_PRICE_INPUT_PER_MTOK', 2.0),
+        'price_output_per_mtok' => (float) env('ANTHROPIC_PRICE_OUTPUT_PER_MTOK', 10.0),
     ],
 
     'slack' => [

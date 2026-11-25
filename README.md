@@ -57,6 +57,24 @@ In production, add the standard Laravel cron entry: `* * * * * php artisan sched
 - **Run scan now** runs the same scan as the daily schedule.
 - **Activity log**: every scan, AI call (model, tokens, latency, outcome) and human decision.
 
+### Evals
+
+`resources/evals/scenarios.php` holds 19 scenarios with known good answers: the six planted
+problems, near misses, edge cases and two prompt-injection attempts. Each answer from the real
+model is scored by plain-PHP checks: priority in an accepted set, actions matching an accepted
+set, required facts present, forbidden phrases absent from the drafts, greeting names taken
+from the input, and the right human-approval requirement.
+
+```bash
+php artisan watchdog:eval                                  # all scenarios (~2 minutes, ~$0.20)
+php artisan watchdog:eval --repeat=3                       # consistency across runs
+php artisan watchdog:eval --only=lease_notice_deadline_passed
+```
+
+Every run is stored with its model, prompt version, score, tokens and cost estimate, and shown
+on the **Evals** page with its history. Evals call the real API, so they are **not** part of
+`php artisan test`; the runner and checks themselves are tested with faked HTTP.
+
 ### Resetting the demo
 
 To start a recording from a clean state, use **Reset demo** on the issues page, or:

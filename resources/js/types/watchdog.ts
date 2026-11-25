@@ -82,6 +82,79 @@ export type ActivityEntry = {
     context: Record<string, FactValue>;
 };
 
+export type EvalCheck = {
+    name: string;
+    passed: boolean;
+    detail: string;
+};
+
+export type EvalOutput = {
+    priority: Priority;
+    summary: string;
+    reasoning: string;
+    actions: { action_type: ActionType; draft_message: string | null }[];
+};
+
+export type EvalScenarioRun = {
+    passed: boolean;
+    checks: EvalCheck[];
+    output: EvalOutput | null;
+    priority: Priority | null;
+    action_set: string | null;
+    input_tokens: number;
+    output_tokens: number;
+    duration_ms: number;
+};
+
+export type EvalScenarioResult = {
+    name: string;
+    category: 'planted' | 'near_miss' | 'edge' | 'security';
+    description: string;
+    review_note: string | null;
+    expected: {
+        priorities: Priority[];
+        action_sets: ActionType[][];
+        must_contain: string[][];
+        must_not_contain: string[];
+        requires_approval: boolean | null;
+    };
+    passed: boolean;
+    consistency: {
+        runs: number;
+        passed_runs: number;
+        priority_stable: number;
+        actions_stable: number;
+    };
+    runs: EvalScenarioRun[];
+};
+
+export type EvalRunDetail = {
+    id: number;
+    model: string;
+    prompt_version: string;
+    repeat: number;
+    only: string | null;
+    passed: number;
+    total: number;
+    input_tokens: number;
+    output_tokens: number;
+    cost_estimate: number;
+    duration_seconds: number;
+    date: string;
+    results: EvalScenarioResult[];
+};
+
+export type EvalRunSummary = {
+    id: number;
+    model: string;
+    prompt_version: string;
+    only: string | null;
+    repeat: number;
+    passed: number;
+    total: number;
+    date: string;
+};
+
 /** The parts of Laravel's paginator JSON the activity page uses. */
 export type Paginated<T> = {
     data: T[];

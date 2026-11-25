@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\DemoResetController;
+use App\Http\Controllers\EvalController;
 use App\Http\Controllers\IssueReviewController;
 use App\Http\Controllers\IssuesController;
 use App\Http\Controllers\ProposedActionController;
@@ -20,6 +21,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('issues/{signal}/reviewed', [IssueReviewController::class, 'store'])->name('issues.reviewed');
 
     Route::get('activity', [ActivityLogController::class, 'index'])->name('activity.index');
+
+    Route::get('evals', [EvalController::class, 'index'])->name('evals.index');
+    Route::post('evals', [EvalController::class, 'store'])->name('evals.store');
 
     Route::post('demo/reset', [DemoResetController::class, 'store'])->name('demo.reset');
 });

@@ -6,6 +6,7 @@ use App\Watchdog\Data\ActionProposal;
 use App\Watchdog\Data\ClaudeResponse;
 use App\Watchdog\Data\ReasoningInput;
 use App\Watchdog\Data\ReasoningResult;
+use App\Watchdog\Data\TokenUsage;
 use App\Watchdog\Exceptions\ClaudeConfigurationError;
 use App\Watchdog\Exceptions\ClaudeRequestFailed;
 use App\Watchdog\Exceptions\InvalidAiOutput;
@@ -25,27 +26,51 @@ class ClaudeReasoner
 
     private const PROMPT_PATH = 'prompts/property_manager.md';
 
+    private bool $logToActivity = true;
+
     public function __construct(
         private ClaudeClient $client,
         private ActivityLogger $logger,
     ) {}
 
+    /**
+     * A copy that doesn't write each call to the activity log. Used by evals, which record
+     * their calls in the eval run instead of burying the real activity under test traffic.
+     */
+    public function withoutActivityLog(): self
+    {
+        $reasoner = clone $this;
+        $reasoner->logToActivity = false;
+
+        return $reasoner;
+    }
+
     public function reason(ReasoningInput $input): ReasoningResult
     {
         $errors = [];
+        $usage = new TokenUsage;
 
         for ($attempt = 1; $attempt <= self::MAX_ATTEMPTS; $attempt++) {
             try {
-                return ReasoningResult::success($this->attempt($input, $attempt));
+                return ReasoningResult::success($this->attempt($input, $attempt, $usage), $usage);
             } catch (ClaudeRequestFailed|InvalidAiOutput $e) {
                 $errors[] = "Attempt {$attempt}: {$e->getMessage()}";
             }
         }
 
-        return ReasoningResult::failure($errors);
+        return ReasoningResult::failure($errors, $usage);
     }
 
-    private function attempt(ReasoningInput $input, int $attempt): ActionProposal
+    /**
+     * Short hash of the system prompt, logged with every call (and stored with every eval run)
+     * so results can be traced back to the exact prompt that produced them.
+     */
+    public function promptVersion(): string
+    {
+        return substr(sha1($this->systemPrompt()), 0, 8);
+    }
+
+    private function attempt(ReasoningInput $input, int $attempt, TokenUsage $usage): ActionProposal
     {
         try {
             $response = $this->client->createMessage($this->payload($input));
@@ -55,6 +80,8 @@ class ClaudeReasoner
 
             throw $e;
         }
+
+        $usage->add($response);
 
         try {
             $proposal = $this->parse($response);
@@ -130,15 +157,6 @@ class ClaudeReasoner
     }
 
     /**
-     * Short hash of the system prompt, logged with every call so results can be traced
-     * back to the exact prompt that produced them.
-     */
-    private function promptVersion(): string
-    {
-        return substr(sha1($this->systemPrompt()), 0, 8);
-    }
-
-    /**
      * @param  array<string, mixed>|null  $result
      */
     private function logCall(
@@ -149,6 +167,10 @@ class ClaudeReasoner
         ?array $result = null,
         ?string $error = null,
     ): void {
+        if (! $this->logToActivity) {
+            return;
+        }
+
         $this->logger->log(
             event: 'ai_call',
             // The AI's one-line summary when it worked; otherwise what went wrong.

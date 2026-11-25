@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { History, ListChecks } from '@lucide/vue';
+import { FlaskConical, History, ListChecks } from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as activityIndex } from '@/routes/activity';
+import { index as evalsIndex } from '@/routes/evals';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
@@ -27,6 +28,11 @@ const mainNavItems: NavItem[] = [
         title: 'Activity log',
         href: activityIndex(),
         icon: History,
+    },
+    {
+        title: 'Evals',
+        href: evalsIndex(),
+        icon: FlaskConical,
     },
 ];
 </script>

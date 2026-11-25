@@ -37,5 +37,8 @@
         <env name="ANTHROPIC_API_KEY" value="test-key"/>
         <env name="ANTHROPIC_MODEL" value="claude-sonnet-5-5"/>
         <env name="ANTHROPIC_EFFORT" value="medium"/>
+        <!-- Fixed prices so cost-estimate tests don't depend on what's in .env. -->
+        <env name="ANTHROPIC_PRICE_INPUT_PER_MTOK" value="2"/>
+        <env name="ANTHROPIC_PRICE_OUTPUT_PER_MTOK" value="10"/>
     </php>
 </phpunit>

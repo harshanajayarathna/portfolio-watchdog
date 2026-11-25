@@ -4,6 +4,7 @@ import {
     CircleCheck,
     CircleX,
     Eye,
+    FlaskConical,
     History,
     OctagonAlert,
     RotateCcw,
@@ -90,6 +91,12 @@ const EVENTS: Record<string, EventStyle> = {
         title: 'Reviewed manually',
         icon: Eye,
         iconClass: 'bg-muted text-muted-foreground',
+    },
+    eval_run: {
+        title: 'Eval run',
+        icon: FlaskConical,
+        iconClass:
+            'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300',
     },
 };
 
