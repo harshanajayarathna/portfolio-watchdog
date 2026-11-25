@@ -43,6 +43,18 @@ it('lists open issues, most urgent first', function () {
         ->where('issues.1.facts.days_late', 3));
 });
 
+it('signs drafts with the viewer\'s name and lists placeholders still to fill in', function () {
+    $this->actingAs(User::factory()->create(['name' => 'Demo Manager']));
+    assessedIssue(actions: [[
+        'action_type' => 'book_inspection',
+        'draft_message' => "Hi Sam, can we visit on [date/time]?\nKind regards,\n[Property Manager]",
+    ]]);
+
+    $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('issues.0.actions.0.draft_message', "Hi Sam, can we visit on [date/time]?\nKind regards,\nDemo Manager")
+        ->where('issues.0.actions.0.placeholders', ['[date/time]']));
+});
+
 it('keeps issues resolved today (at the bottom) but hides older resolved ones', function () {
     $open = assessedIssue('low');
     $resolvedToday = assessedIssue('high', [['action_type' => 'text_tenant', 'status' => ActionStatus::Approved, 'decided_at' => now()]]);

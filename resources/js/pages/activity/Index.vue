@@ -15,6 +15,7 @@ import type { LucideIcon } from '@lucide/vue';
 import { computed } from 'vue';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { isFactObject } from '@/lib/watchdog';
 import { index as activityIndex } from '@/routes/activity';
 import type { ActivityEntry, FactValue, Paginated } from '@/types/watchdog';
 
@@ -130,6 +131,25 @@ function number(value: FactValue | undefined): number {
 
 function text(value: FactValue | undefined): string | null {
     return typeof value === 'string' ? value : null;
+}
+
+/**
+ * For AI calls, the AI's one-line summary of the issue (or what went wrong) says more than
+ * the stored description. Also covers entries logged before descriptions held the summary.
+ */
+function description(entry: ActivityEntry): string {
+    if (entry.event !== 'ai_call') {
+        return entry.description;
+    }
+
+    const result = entry.context.result;
+    const summary =
+        result !== undefined && isFactObject(result)
+            ? text(result.summary)
+            : null;
+    const error = text(entry.context.error);
+
+    return summary ?? (error ? `Failed: ${error}` : entry.description);
 }
 
 function seconds(latencyMs: FactValue | undefined): string {
@@ -258,7 +278,7 @@ const chip =
                     </div>
 
                     <p class="mt-0.5 text-sm text-muted-foreground">
-                        {{ entry.description }}
+                        {{ description(entry) }}
                     </p>
 
                     <!-- AI call details: the numbers that matter for cost and reliability -->
@@ -314,16 +334,6 @@ const chip =
                             aiResult(entry.context)
                         }}</span>
                     </div>
-                    <p
-                        v-if="
-                            entry.event === 'ai_call' &&
-                            text(entry.context.error)
-                        "
-                        class="mt-1.5 text-xs text-rose-700 dark:text-rose-300"
-                    >
-                        {{ text(entry.context.error) }}
-                    </p>
-
                     <!-- Scan counts -->
                     <div
                         v-if="entry.event === 'scan_completed'"

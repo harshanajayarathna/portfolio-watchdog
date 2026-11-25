@@ -169,6 +169,8 @@ it('logs every call with tokens, latency and outcome, but never the API key', fu
 
     expect($logs)->toHaveCount(2)
         ->and($logs[0]->context['outcome'])->toBe('invalid_output')
+        ->and($logs[0]->description)->toBe('Attempt 1 failed (invalid_output): Response was not valid JSON.')
+        ->and($logs[1]->description)->toBe(validProposal()['summary'])
         ->and($logs[1]->context)->toMatchArray([
             'outcome' => 'ok',
             'attempt' => 2,

@@ -17,7 +17,7 @@ class DatabaseSeeder extends Seeder
     {
         // Demo login for reviewers (password is "password", set by UserFactory).
         User::factory()->create([
-            'name' => 'Demo Property Manager',
+            'name' => 'Demo Manager',
             'email' => 'demo@example.com',
         ]);
 

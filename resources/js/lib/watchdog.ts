@@ -120,6 +120,34 @@ export function todayInNewZealand(): string {
     }).format(new Date());
 }
 
+/** Same rule as App\Watchdog\DraftMessage: short text in square brackets, e.g. "[date/time]". */
+const PLACEHOLDER_SOURCE = '\\[[^[\\]\\n]{1,40}\\]';
+
+export function findPlaceholders(message: string): string[] {
+    const matches = message.match(new RegExp(PLACEHOLDER_SOURCE, 'g')) ?? [];
+
+    return [...new Set(matches)];
+}
+
+/** Splits a message into plain text and placeholders, so placeholders can be highlighted. */
+export function splitPlaceholders(
+    message: string,
+): { text: string; isPlaceholder: boolean }[] {
+    const isPlaceholder = new RegExp(`^${PLACEHOLDER_SOURCE}$`);
+
+    return message
+        .split(new RegExp(`(${PLACEHOLDER_SOURCE})`))
+        .filter((part) => part !== '')
+        .map((part) => ({
+            text: part,
+            isPlaceholder: isPlaceholder.test(part),
+        }));
+}
+
+export function placeholderWarning(placeholders: string[]): string {
+    return `Replace ${placeholders.join(', ')} before sending.`;
+}
+
 export function isFactObject(
     value: FactValue,
 ): value is { [key: string]: FactValue } {

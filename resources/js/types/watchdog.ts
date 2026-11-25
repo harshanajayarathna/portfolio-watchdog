@@ -26,7 +26,10 @@ export type IssueAction = {
     type: ActionType;
     type_label: string;
     recipient: string | null;
+    /** Already signed with the viewer's name in place of "[Property Manager]". */
     draft_message: string | null;
+    /** Placeholders still to fill in, e.g. ["[date/time]"]. */
+    placeholders: string[];
     final_message: string | null;
     requires_approval: boolean;
     status: ActionStatus;

@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\ProposedAction;
 use App\Models\Signal;
+use App\Watchdog\DraftMessage;
 use App\Watchdog\PortfolioClock;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -40,19 +41,35 @@ class IssueResource extends JsonResource
                 'owner_name' => $this->property->owner_name,
             ],
             'tenant_name' => $this->tenant?->name,
-            'actions' => $this->proposedActions->map(fn (ProposedAction $action) => [
-                'id' => $action->id,
-                'position' => $action->position,
-                'type' => $action->action_type->value,
-                'type_label' => $action->action_type->label(),
-                'recipient' => $action->recipientName(),
-                'draft_message' => $action->draft_message,
-                'final_message' => $action->final_message,
-                'requires_approval' => $action->requires_approval,
-                'status' => $action->status->value,
-                'decided_by' => $action->decider?->name,
-                'decided_ago' => $action->decided_at?->diffForHumans(),
-            ])->all(),
+            'actions' => $this->proposedActions->map(fn (ProposedAction $action) => $this->action($action, $request))->all(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function action(ProposedAction $action, Request $request): array
+    {
+        // Signed with the viewer's name: they are the one who would send it.
+        $user = $request->user();
+        $draft = $action->draft_message !== null && $user !== null
+            ? DraftMessage::signedBy($action->draft_message, $user)
+            : $action->draft_message;
+
+        return [
+            'id' => $action->id,
+            'position' => $action->position,
+            'type' => $action->action_type->value,
+            'type_label' => $action->action_type->label(),
+            'recipient' => $action->recipientName(),
+            'draft_message' => $draft,
+            // Still to be filled in by a human, e.g. ['[date/time]'].
+            'placeholders' => $draft === null ? [] : DraftMessage::placeholders($draft),
+            'final_message' => $action->final_message,
+            'requires_approval' => $action->requires_approval,
+            'status' => $action->status->value,
+            'decided_by' => $action->decider?->name,
+            'decided_ago' => $action->decided_at?->diffForHumans(),
         ];
     }
 }

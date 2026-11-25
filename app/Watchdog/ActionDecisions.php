@@ -9,6 +9,7 @@ use App\Models\ProposedAction;
 use App\Models\Signal;
 use App\Models\User;
 use App\Watchdog\Exceptions\ActionAlreadyDecided;
+use App\Watchdog\Exceptions\MessageHasPlaceholders;
 use Illuminate\Support\Str;
 
 /**
@@ -25,11 +26,19 @@ class ActionDecisions
      * @return string Feedback for the person who approved, e.g. "Text sent to Octavia (simulated)".
      *
      * @throws ActionAlreadyDecided
+     * @throws MessageHasPlaceholders When the message still contains e.g. "[date/time]".
      */
     public function approve(ProposedAction $action, User $user, ?string $editedMessage = null): string
     {
-        $wasEdited = $editedMessage !== null && trim($editedMessage) !== trim((string) $action->draft_message);
-        $finalMessage = $wasEdited ? trim($editedMessage) : $action->draft_message;
+        // The draft as this user sees it: signed with their name.
+        $signedDraft = $action->draft_message === null ? null : DraftMessage::signedBy($action->draft_message, $user);
+
+        $wasEdited = $editedMessage !== null && trim($editedMessage) !== trim((string) $signedDraft);
+        $finalMessage = $wasEdited ? trim($editedMessage) : $signedDraft;
+
+        if ($finalMessage !== null && ($placeholders = DraftMessage::placeholders($finalMessage)) !== []) {
+            throw new MessageHasPlaceholders($placeholders);
+        }
 
         $this->decide($action, $user, [
             'status' => $wasEdited ? ActionStatus::Edited : ActionStatus::Approved,

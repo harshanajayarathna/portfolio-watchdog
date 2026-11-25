@@ -4,6 +4,7 @@ use App\Enums\ActionStatus;
 use App\Enums\SignalStatus;
 use App\Models\ActivityLog;
 use App\Models\User;
+use App\Watchdog\DraftMessage;
 
 beforeEach(function () {
     $this->travelTo(scanDate());
@@ -11,8 +12,9 @@ beforeEach(function () {
     $this->actingAs($this->user);
 });
 
-it('approves an action and records the simulated send', function () {
+it('approves an action, signed by the approver, and records the simulated send', function () {
     $action = assessedIssue()->proposedActions->first();
+    $signed = 'Hi Sam, a friendly reminder about your rent. Pat Manager';
 
     $this->post(route('actions.approve', $action))
         ->assertRedirect()
@@ -20,7 +22,8 @@ it('approves an action and records the simulated send', function () {
 
     $action->refresh();
     expect($action->status)->toBe(ActionStatus::Approved)
-        ->and($action->final_message)->toBe($action->draft_message)
+        ->and($action->final_message)->toBe($signed)
+        ->and($action->draft_message)->toEndWith('[Property Manager]') // the AI's draft is kept as-is
         ->and($action->decided_by)->toBe($this->user->id)
         ->and($action->decided_at)->not->toBeNull();
 
@@ -30,9 +33,44 @@ it('approves an action and records the simulated send', function () {
         ->and($log->context)->toMatchArray([
             'action_type' => 'text_tenant',
             'recipient' => 'Sam Taylor',
-            'message' => $action->draft_message,
+            'message' => $signed,
             'simulated' => true,
         ]);
+});
+
+it('blocks sending while the message still has a placeholder', function () {
+    $action = assessedIssue(actions: [[
+        'action_type' => 'book_inspection',
+        'draft_message' => 'Hi Sam, we would like to inspect on [date/time]. [Property Manager]',
+    ]])->proposedActions->first();
+
+    $this->post(route('actions.approve', $action))
+        ->assertSessionHasErrors(['message' => 'Replace [date/time] before sending.']);
+
+    expect($action->refresh()->status)->toBe(ActionStatus::Pending)
+        ->and(ActivityLog::where('event', 'like', 'action_%')->exists())->toBeFalse();
+});
+
+it('blocks an edited message that still has a placeholder', function () {
+    $action = assessedIssue()->proposedActions->first();
+
+    $this->post(route('actions.approve', $action), ['message' => 'Hi Sam, see you on [date]. Pat'])
+        ->assertSessionHasErrors(['message' => 'Replace [date] before sending.']);
+
+    expect($action->refresh()->status)->toBe(ActionStatus::Pending);
+});
+
+it('sends once the placeholder has been filled in', function () {
+    $action = assessedIssue(actions: [[
+        'action_type' => 'book_inspection',
+        'draft_message' => 'Hi Sam, we would like to inspect on [date/time]. [Property Manager]',
+    ]])->proposedActions->first();
+
+    $this->post(route('actions.approve', $action), ['message' => 'Hi Sam, we would like to inspect on Friday 4 Dec at 10am. Pat Manager'])
+        ->assertInertiaFlash('toast.message', 'Inspection notice sent to Sam (simulated)');
+
+    expect($action->refresh()->status)->toBe(ActionStatus::Edited)
+        ->and($action->final_message)->toContain('Friday 4 Dec at 10am');
 });
 
 it('names the owner when an email is approved', function () {
@@ -63,7 +101,8 @@ it('approves an edited message, keeping the AI draft for the audit trail', funct
 it('treats an unchanged "edit" as a plain approval', function () {
     $action = assessedIssue()->proposedActions->first();
 
-    $this->post(route('actions.approve', $action), ['message' => $action->draft_message]);
+    // The edit box starts with the draft as the user sees it: already signed with their name.
+    $this->post(route('actions.approve', $action), ['message' => DraftMessage::signedBy($action->draft_message, $this->user)]);
 
     expect($action->refresh()->status)->toBe(ActionStatus::Approved);
 });

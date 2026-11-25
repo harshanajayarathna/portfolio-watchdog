@@ -151,7 +151,8 @@ class ClaudeReasoner
     ): void {
         $this->logger->log(
             event: 'ai_call',
-            description: "AI call for {$input->type->value} (attempt {$attempt}): {$outcome}",
+            // The AI's one-line summary when it worked; otherwise what went wrong.
+            description: $result['summary'] ?? "Attempt {$attempt} failed ({$outcome}): {$error}",
             context: [
                 'model' => $response?->model() ?? $this->client->model(),
                 'prompt_version' => $this->promptVersion(),
