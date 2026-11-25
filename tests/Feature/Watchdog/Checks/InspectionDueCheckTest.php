@@ -2,6 +2,7 @@
 
 use App\Enums\SignalType;
 use App\Models\Property;
+use App\Models\Tenant;
 use App\Watchdog\Checks\InspectionDueCheck;
 
 beforeEach(function () {
@@ -48,6 +49,37 @@ it('raises a new fingerprint when a due-soon inspection becomes overdue', functi
 
     expect($before)->toEndWith(':due_soon')
         ->and($after)->toEndWith(':overdue');
+});
+
+it('includes the current tenant so the notice can be personalised', function () {
+    $property = Property::factory()->create(['next_inspection_due' => scanDate()->subDays(3)]);
+    Tenant::factory()->for($property)->create(['name' => 'Old Tenant', 'lease_start' => scanDate()->subYears(3)]);
+    $current = Tenant::factory()->for($property)->create(['name' => 'Mere Walker', 'lease_start' => scanDate()->subMonths(4)]);
+
+    $signal = (new InspectionDueCheck)->run(scanDate())->first();
+
+    expect($signal->tenantId)->toBe($current->id)
+        ->and($signal->facts['tenant_first_name'])->toBe('Mere');
+});
+
+it('treats a tenant past their fixed term as still current (periodic tenancy)', function () {
+    $property = Property::factory()->create(['next_inspection_due' => scanDate()->subDays(3)]);
+    Tenant::factory()->for($property)->create([
+        'name' => 'Tama Rewi',
+        'lease_start' => scanDate()->subMonths(14),
+        'lease_end' => scanDate()->subMonths(2),
+    ]);
+
+    expect((new InspectionDueCheck)->run(scanDate())->first()->facts['tenant_first_name'])->toBe('Tama');
+});
+
+it('reports no tenant for a vacant property', function () {
+    Property::factory()->create(['next_inspection_due' => scanDate()->subDays(3)]);
+
+    $signal = (new InspectionDueCheck)->run(scanDate())->first();
+
+    expect($signal->tenantId)->toBeNull()
+        ->and($signal->facts['tenant_first_name'])->toBeNull();
 });
 
 // Near misses ----------------------------------------------------------------

@@ -42,7 +42,8 @@ class PropertyFactory extends Factory
             'address' => fake()->numberBetween(1, 250).' '.fake()->lastName().' Street',
             'suburb' => $suburb,
             'city' => self::SUBURBS[$suburb],
-            'owner_name' => fake()->name(),
+            // Not fake()->name(): that sometimes adds prefixes/suffixes like "Dr." or "Sr.".
+            'owner_name' => fake()->firstName().' '.fake()->lastName(),
             'owner_email' => fake()->unique()->safeEmail(),
             'healthy_homes_compliance_due' => now()->addMonths(fake()->numberBetween(4, 11))->toDateString(),
             'last_inspection_date' => now()->subMonths(1)->toDateString(),

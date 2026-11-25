@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 /**
  * @property int $id
@@ -47,6 +48,14 @@ class Tenant extends Model
     public function rentPayments(): HasMany
     {
         return $this->hasMany(RentPayment::class);
+    }
+
+    /**
+     * "Aroha Ngata" -> "Aroha". Used to personalise messages.
+     */
+    public function firstName(): string
+    {
+        return Str::before($this->name, ' ');
     }
 
     /**

@@ -30,7 +30,7 @@ class PortfolioSeeder extends Seeder
         ['27 Constable Street', 'Newtown', 'Wellington', 620],       // 1  Planted: habitual late payer, 11 days late
         ['8 Campbell Street', 'Karori', 'Wellington', 720],          // 2  Planted: 3 plumbing jobs in 60 days
         ['52 The Parade', 'Island Bay', 'Wellington', 690],          // 3  Planted: inspection overdue
-        ['113 Miramar Avenue', 'Miramar', 'Wellington', 650],        // 4  Planted: lease ends in 18 days, no renewal
+        ['113 Miramar Avenue', 'Miramar', 'Wellington', 650],        // 4  Planted: lease ends in 55 days, no renewal
         ['41 Jackson Street', 'Petone', 'Lower Hutt', 610],          // 5  Planted: Healthy Homes due in 12 days
         ['9 Moxham Avenue', 'Hataitai', 'Wellington', 700],          // 6  Near miss: paid 1 day late once
         ['23 Austin Street', 'Mount Victoria', 'Wellington', 740],   // 7  Near miss: rent due yesterday, not yet paid
@@ -101,7 +101,8 @@ class PortfolioSeeder extends Seeder
 
     /**
      * A property and tenant with nothing wrong: compliance and inspection well ahead,
-     * a lease with 2-5 months left, and a couple of unremarkable past repairs.
+     * a 12-month lease with 3.5-6 months left (outside the 90-day lease window), and a
+     * couple of unremarkable past repairs.
      */
     private function createHealthyTenancy(int $index, string $address, string $suburb, string $city, int $rent): Tenant
     {
@@ -114,7 +115,8 @@ class PortfolioSeeder extends Seeder
             'next_inspection_due' => $this->today->addDays(60 - $index * 2),
         ]);
 
-        $leaseStart = $this->today->subMonths(7 + $index % 4);
+        // Started 185-261 days ago: about 26 weeks of rent history, and 104-180 days left.
+        $leaseStart = $this->today->subDays(185 + $index * 4);
 
         $tenant = Tenant::factory()->for($property)->create([
             'lease_start' => $leaseStart,
@@ -187,10 +189,10 @@ class PortfolioSeeder extends Seeder
         ]);
     }
 
-    /** 5. Lease ends in 18 days and nobody has offered a renewal. */
+    /** 5. Lease ends in 55 days and nobody has offered a renewal. */
     private function leaseEndingWithNoRenewal(Tenant $tenant): void
     {
-        $leaseEnd = $this->today->addDays(18);
+        $leaseEnd = $this->today->addDays(55);
 
         $tenant->update([
             'lease_start' => $leaseEnd->subYear(),
@@ -240,7 +242,7 @@ class PortfolioSeeder extends Seeder
 
     private function leaseEndingWithRenewalOffered(Tenant $tenant): void
     {
-        $leaseEnd = $this->today->addDays(22);
+        $leaseEnd = $this->today->addDays(45);
 
         $tenant->update([
             'lease_start' => $leaseEnd->subYear(),

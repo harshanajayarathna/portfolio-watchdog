@@ -37,6 +37,7 @@ class LeaseExpiryCheck implements Check
             fingerprint: "lease_expiry:tenant:{$tenant->id}:ends:{$tenant->lease_end->toDateString()}",
             facts: [
                 'tenant_name' => $tenant->name,
+                'tenant_first_name' => $tenant->firstName(),
                 'lease_start' => $tenant->lease_start->toDateString(),
                 'lease_end' => $tenant->lease_end->toDateString(),
                 'days_until_lease_end' => (int) $today->diffInDays($tenant->lease_end),

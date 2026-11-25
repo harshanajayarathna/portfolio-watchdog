@@ -50,6 +50,7 @@ class LateRentCheck implements Check
             fingerprint: "late_rent:tenant:{$tenant->id}:due:{$oldest->due_date->toDateString()}",
             facts: [
                 'tenant_name' => $tenant->name,
+                'tenant_first_name' => $tenant->firstName(),
                 'weekly_rent' => (float) $tenant->weekly_rent,
                 'days_late' => (int) $oldest->due_date->diffInDays($today),
                 'oldest_unpaid_due_date' => $oldest->due_date->toDateString(),

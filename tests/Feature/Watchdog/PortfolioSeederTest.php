@@ -2,6 +2,7 @@
 
 use App\Models\Property;
 use App\Models\Signal;
+use App\Models\Tenant;
 use App\Watchdog\PortfolioClock;
 use App\Watchdog\WatchdogScanner;
 use Database\Seeders\PortfolioSeeder;
@@ -14,6 +15,13 @@ beforeEach(function () {
 
 it('seeds 20 properties', function () {
     expect(Property::count())->toBe(20);
+});
+
+it('uses plain first and last names, with no prefixes or suffixes', function () {
+    $names = Tenant::pluck('name')->merge(Property::pluck('owner_name'));
+
+    expect($names)->toHaveCount(40)
+        ->each->toMatch("/^[A-Za-z'-]+ [A-Za-z'-]+$/");
 });
 
 it('flags exactly the six planted problems and none of the near misses', function () {

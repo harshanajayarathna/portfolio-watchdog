@@ -52,5 +52,5 @@ today (NZ time), so the demo works whenever you seed it.
 | Habitual late payer, now 11 days late (serious)   | 27 Constable Street, Newtown   |
 | 3 plumbing jobs in 60 days                        | 8 Campbell Street, Karori      |
 | Routine inspection 21 days overdue                | 52 The Parade, Island Bay      |
-| Lease ends in 18 days, no renewal offered         | 113 Miramar Avenue, Miramar    |
+| Lease ends in 55 days, no renewal offered         | 113 Miramar Avenue, Miramar    |
 | Healthy Homes compliance due in 12 days           | 41 Jackson Street, Petone      |

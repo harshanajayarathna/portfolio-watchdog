@@ -6,7 +6,7 @@ use App\Watchdog\Checks\LateRentCheck;
 
 beforeEach(function () {
     $this->travelTo(scanDate());
-    $this->tenant = Tenant::factory()->create(['weekly_rent' => 650]);
+    $this->tenant = Tenant::factory()->create(['name' => 'Sam Taylor', 'weekly_rent' => 650]);
 });
 
 it('flags rent that is 3 days overdue', function () {
@@ -21,6 +21,7 @@ it('flags rent that is 3 days overdue', function () {
         ->and($signal->tenantId)->toBe($this->tenant->id)
         ->and($signal->propertyId)->toBe($this->tenant->property_id)
         ->and($signal->fingerprint)->toBe("late_rent:tenant:{$this->tenant->id}:due:2026-06-12")
+        ->and($signal->facts['tenant_first_name'])->toBe('Sam')
         ->and($signal->facts['days_late'])->toBe(3)
         ->and($signal->facts['unpaid_payments'])->toBe(1)
         ->and($signal->facts['amount_overdue'])->toEqual(650);

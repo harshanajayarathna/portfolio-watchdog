@@ -24,6 +24,7 @@ class ComplianceDueCheck implements Check
         return Property::query()
             ->whereDate('healthy_homes_compliance_due', '<=', $today->addDays($windowDays))
             ->orderBy('healthy_homes_compliance_due')
+            ->with('tenants')
             ->get()
             ->map(fn (Property $property) => $this->signalFor($property, $today))
             ->values();
@@ -33,14 +34,17 @@ class ComplianceDueCheck implements Check
     {
         $dueDate = $property->healthy_homes_compliance_due;
         $due = $this->describeDueDate($dueDate, $today);
+        $tenant = $property->currentTenant($today);
 
         return new SignalData(
             type: SignalType::ComplianceDue,
             propertyId: $property->id,
-            tenantId: null,
+            tenantId: $tenant?->id,
             fingerprint: "compliance_due:property:{$property->id}:due:{$dueDate->toDateString()}:{$due['status']}",
             facts: [
                 'requirement' => 'Healthy Homes Standards compliance',
+                // Compliance work usually needs access to the home, which means contacting the tenant.
+                'tenant_first_name' => $tenant?->firstName(),
                 'compliance_due' => $dueDate->toDateString(),
                 ...$due,
             ],

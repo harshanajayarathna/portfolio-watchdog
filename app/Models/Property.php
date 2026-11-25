@@ -56,6 +56,21 @@ class Property extends Model
     }
 
     /**
+     * The tenant living there today: the most recent lease that has started.
+     *
+     * A lease_end in the past doesn't make the property vacant: in NZ a fixed-term
+     * tenancy usually rolls over to a periodic one. Uses the loaded "tenants" relation,
+     * so eager load it when calling this in a loop.
+     */
+    public function currentTenant(CarbonImmutable $today): ?Tenant
+    {
+        return $this->tenants
+            ->filter(fn (Tenant $tenant) => $tenant->lease_start->lte($today))
+            ->sortByDesc(fn (Tenant $tenant) => $tenant->lease_start->toDateString())
+            ->first();
+    }
+
+    /**
      * "12 Kelburn Parade, Kelburn, Wellington"
      */
     public function fullAddress(): string

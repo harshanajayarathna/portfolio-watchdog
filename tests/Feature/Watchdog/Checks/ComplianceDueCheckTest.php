@@ -2,6 +2,7 @@
 
 use App\Enums\SignalType;
 use App\Models\Property;
+use App\Models\Tenant;
 use App\Watchdog\Checks\ComplianceDueCheck;
 
 beforeEach(function () {
@@ -33,6 +34,16 @@ it('flags overdue Healthy Homes compliance', function () {
 
     expect($facts['status'])->toBe('overdue')
         ->and($facts['days_overdue'])->toBe(3);
+});
+
+it('includes the current tenant so access can be arranged', function () {
+    $tenant = Tenant::factory()->create(['name' => 'Hemi Parata']);
+    $tenant->property->update(['healthy_homes_compliance_due' => scanDate()->addDays(12)]);
+
+    $signal = (new ComplianceDueCheck)->run(scanDate())->first();
+
+    expect($signal->tenantId)->toBe($tenant->id)
+        ->and($signal->facts['tenant_first_name'])->toBe('Hemi');
 });
 
 // Near misses ----------------------------------------------------------------

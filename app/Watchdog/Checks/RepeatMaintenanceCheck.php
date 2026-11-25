@@ -24,31 +24,35 @@ class RepeatMaintenanceCheck implements Check
             ->whereDate('reported_at', '>=', $today->subDays($windowDays))
             ->whereDate('reported_at', '<=', $today)
             ->orderBy('reported_at')
+            ->with('property.tenants')
             ->get()
             ->groupBy(fn (MaintenanceJob $job) => $job->property_id.':'.$job->category->value)
             ->filter(fn (Collection $jobs) => $jobs->count() >= $minJobs)
-            ->map(fn (Collection $jobs) => $this->signalFor($jobs, $windowDays))
+            ->map(fn (Collection $jobs) => $this->signalFor($jobs, $windowDays, $today))
             ->values();
     }
 
     /**
      * @param  Collection<int, MaintenanceJob>  $jobs  Same property and category, oldest first.
      */
-    private function signalFor(Collection $jobs, int $windowDays): SignalData
+    private function signalFor(Collection $jobs, int $windowDays, CarbonImmutable $today): SignalData
     {
         /** @var MaintenanceJob $first */
         $first = $jobs->first();
         /** @var MaintenanceJob $latest */
         $latest = $jobs->last();
         $category = $latest->category->value;
+        $tenant = $latest->property->currentTenant($today);
 
         return new SignalData(
             type: SignalType::RepeatMaintenance,
             propertyId: $latest->property_id,
-            tenantId: null,
+            tenantId: $tenant?->id,
             // Includes the latest job, so one more repeat job raises a fresh signal.
             fingerprint: "repeat_maintenance:property:{$latest->property_id}:{$category}:job:{$latest->id}",
             facts: [
+                // A tradesperson visit means arranging access with the tenant.
+                'tenant_first_name' => $tenant?->firstName(),
                 'category' => $category,
                 'job_count' => $jobs->count(),
                 'window_days' => $windowDays,

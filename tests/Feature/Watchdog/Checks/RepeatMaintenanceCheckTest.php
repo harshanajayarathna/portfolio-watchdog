@@ -4,6 +4,7 @@ use App\Enums\MaintenanceCategory;
 use App\Enums\SignalType;
 use App\Models\MaintenanceJob;
 use App\Models\Property;
+use App\Models\Tenant;
 use App\Watchdog\Checks\RepeatMaintenanceCheck;
 
 beforeEach(function () {
@@ -39,6 +40,18 @@ it('flags 3 jobs of the same category within 90 days', function () {
         ->and($signal->facts['total_cost'])->toEqual(835)
         ->and($signal->facts['days_between_first_and_latest'])->toBe(46)
         ->and($signal->facts['jobs'][0]['reported_at'])->toBe('2026-04-24');
+});
+
+it('includes the current tenant so access can be arranged', function () {
+    $tenant = Tenant::factory()->for($this->property)->create(['name' => 'Ana Fifita']);
+    jobAt($this->property, MaintenanceCategory::Plumbing, 50);
+    jobAt($this->property, MaintenanceCategory::Plumbing, 20);
+    jobAt($this->property, MaintenanceCategory::Plumbing, 5);
+
+    $signal = (new RepeatMaintenanceCheck)->run(scanDate())->first();
+
+    expect($signal->tenantId)->toBe($tenant->id)
+        ->and($signal->facts['tenant_first_name'])->toBe('Ana');
 });
 
 it('includes the 90th day in the window', function () {

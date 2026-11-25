@@ -22,7 +22,8 @@ class TenantFactory extends Factory
     {
         return [
             'property_id' => Property::factory(),
-            'name' => fake()->name(),
+            // Not fake()->name(): that sometimes adds prefixes/suffixes like "Dr." or "Sr.".
+            'name' => fake()->firstName().' '.fake()->lastName(),
             'email' => fake()->unique()->safeEmail(),
             'phone' => self::nzMobile(),
             'lease_start' => now()->subMonths(6)->toDateString(),

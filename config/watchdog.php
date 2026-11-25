@@ -34,7 +34,8 @@ return [
 
     'lease_expiry' => [
         // Flag leases ending within this many days with no renewal offered.
-        'window_days' => 30,
+        // 90 days gives the owner time to decide well before any notice deadline.
+        'window_days' => 90,
     ],
 
     'compliance_due' => [
