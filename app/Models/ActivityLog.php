@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property array<string, mixed>|null $context
  * @property int|null $signal_id
  * @property int|null $user_id
- * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable $created_at Always set: entries are only ever created, never built by hand.
  * @property CarbonImmutable|null $updated_at
  * @property-read Signal|null $signal
  * @property-read User|null $user

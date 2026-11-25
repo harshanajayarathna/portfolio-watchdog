@@ -14,6 +14,9 @@ abstract class TestCase extends BaseTestCase
 
         // Any HTTP call not faked with Http::fake() fails the test, so the suite never spends API credits.
         Http::preventStrayRequests();
+
+        // Page tests check the data sent to each page, so they shouldn't need a frontend build.
+        $this->withoutVite();
     }
 
     protected function skipUnlessFortifyHas(string $feature, ?string $message = null): void

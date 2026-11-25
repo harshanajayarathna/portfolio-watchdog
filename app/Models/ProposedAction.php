@@ -50,6 +50,24 @@ class ProposedAction extends Model
         return $this->belongsTo(User::class, 'decided_by');
     }
 
+    public function isPending(): bool
+    {
+        return $this->status === ActionStatus::Pending;
+    }
+
+    /**
+     * Who the message goes to: the tenant for texts and inspection notices, the owner for
+     * emails. Null for internal actions (tasks, no action).
+     */
+    public function recipientName(): ?string
+    {
+        return match ($this->action_type) {
+            ActionType::TextTenant, ActionType::BookInspection => $this->signal->tenant->name ?? 'the tenant',
+            ActionType::EmailOwner => $this->signal->property->owner_name,
+            ActionType::CreateTask, ActionType::NoAction => null,
+        };
+    }
+
     /**
      * Get the attributes that should be cast.
      *

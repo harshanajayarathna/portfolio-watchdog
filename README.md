@@ -47,6 +47,28 @@ php artisan schedule:work       # or check it with: php artisan schedule:list
 
 In production, add the standard Laravel cron entry: `* * * * * php artisan schedule:run`.
 
+### Using the dashboard
+
+- **Today's issues**: one card per issue, most urgent first. The priority colour, address
+  and a one-line summary are visible at a glance; "Why?" opens the AI's reasoning next to
+  the facts it was based on. Each proposed action (one or two per issue) has its own
+  **Approve**, **Edit** (then approve) and **Dismiss**. Approving never sends a real email or
+  text: the message is recorded in the activity log as a simulated send.
+- **Run scan now** runs the same scan as the daily schedule.
+- **Activity log**: every scan, AI call (model, tokens, latency, outcome) and human decision.
+
+### Resetting the demo
+
+To start a recording from a clean state, use **Reset demo** on the issues page, or:
+
+```bash
+php artisan watchdog:reset-demo
+```
+
+This deletes all issues, decisions and the activity log, and re-seeds the 20 properties.
+Users are kept, so you stay logged in. It is disabled when `APP_ENV=production` unless
+`WATCHDOG_DEMO_RESET=true`.
+
 ### Demo login
 
 | Email              | Password   |
@@ -77,11 +99,11 @@ The tests never call the real Claude API: HTTP is faked, stray requests fail the
 problems and several "near misses" that should **not** be flagged. All dates are relative to
 today (NZ time), so the demo works whenever you seed it.
 
-| Planted problem                                   | Property                       |
-| ------------------------------------------------- | ------------------------------ |
-| On-time payer, now 3 days late (likely oversight) | 14 Upland Road, Kelburn        |
-| Habitual late payer, now 11 days late (serious)   | 27 Constable Street, Newtown   |
-| 3 plumbing jobs in 60 days                        | 8 Campbell Street, Karori      |
-| Routine inspection 21 days overdue                | 52 The Parade, Island Bay      |
-| Lease ends in 55 days, no renewal offered         | 113 Miramar Avenue, Miramar    |
-| Healthy Homes compliance due in 12 days           | 41 Jackson Street, Petone      |
+| Planted problem                                   | Property                     |
+| ------------------------------------------------- | ---------------------------- |
+| On-time payer, now 3 days late (likely oversight) | 14 Upland Road, Kelburn      |
+| Habitual late payer, now 11 days late (serious)   | 27 Constable Street, Newtown |
+| 3 plumbing jobs in 60 days                        | 8 Campbell Street, Karori    |
+| Routine inspection 21 days overdue                | 52 The Parade, Island Bay    |
+| Lease ends in 55 days, no renewal offered         | 113 Miramar Avenue, Miramar  |
+| Healthy Homes compliance due in 12 days           | 41 Jackson Street, Petone    |

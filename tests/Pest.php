@@ -1,6 +1,10 @@
 <?php
 
+use App\Enums\ActionStatus;
+use App\Enums\SignalStatus;
+use App\Enums\SignalType;
 use App\Models\RentPayment;
+use App\Models\Signal;
 use App\Models\Tenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -94,6 +98,42 @@ function claudeBody(array|string $output, string $stopReason = 'end_turn'): arra
 function claudeError(string $type, string $message): array
 {
     return ['type' => 'error', 'error' => ['type' => $type, 'message' => $message]];
+}
+
+/**
+ * An issue the AI has already assessed, with its proposed actions.
+ * Defaults: a late-rent issue for tenant "Sam Taylor" with one pending text message.
+ *
+ * @param  list<array<string, mixed>>  $actions
+ * @param  array<string, mixed>  $attributes
+ */
+function assessedIssue(string $priority = 'medium', array $actions = [['action_type' => 'text_tenant']], array $attributes = []): Signal
+{
+    $tenant = Tenant::factory()->create(['name' => 'Sam Taylor']);
+
+    $signal = Signal::factory()->create([
+        'type' => SignalType::LateRent,
+        'property_id' => $tenant->property_id,
+        'tenant_id' => $tenant->id,
+        'facts' => ['days_late' => 3],
+        'status' => SignalStatus::Reasoned,
+        'priority' => $priority,
+        'summary' => "A {$priority} priority issue.",
+        'reasoning' => 'Because of the facts.',
+        ...$attributes,
+    ]);
+
+    foreach ($actions as $index => $action) {
+        $signal->proposedActions()->create([
+            'position' => $index + 1,
+            'draft_message' => 'Hi Sam, a friendly reminder about your rent. [Property Manager]',
+            'requires_approval' => true,
+            'status' => ActionStatus::Pending,
+            ...$action,
+        ]);
+    }
+
+    return $signal->load('proposedActions');
 }
 
 /**

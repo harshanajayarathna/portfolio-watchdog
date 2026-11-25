@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\Cache;
  */
 class WatchdogRun
 {
-    private const LOCK_NAME = 'watchdog:run';
+    /** Shared with DemoReset, so a reset can't happen during a scan. */
+    public const LOCK_NAME = 'watchdog:run';
 
     /** Longer than a run should ever take, so a crashed run can't hold the lock forever. */
     private const LOCK_SECONDS = 900;

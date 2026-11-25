@@ -20,4 +20,21 @@ class PortfolioClock
 
         return CarbonImmutable::parse($nzDate);
     }
+
+    /**
+     * The exact moment today began in NZ, for comparing with timestamps
+     * (created_at, decided_at), which are stored in UTC.
+     */
+    public static function startOfToday(): CarbonImmutable
+    {
+        return CarbonImmutable::now(Config::string('watchdog.timezone'))->startOfDay()->utc();
+    }
+
+    /**
+     * Converts a stored (UTC) timestamp to NZ time for display.
+     */
+    public static function local(CarbonImmutable $timestamp): CarbonImmutable
+    {
+        return $timestamp->setTimezone(Config::string('watchdog.timezone'));
+    }
 }

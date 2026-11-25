@@ -15,6 +15,9 @@ return [
     // The portfolio is in New Zealand, so "today" means today in NZ.
     'timezone' => 'Pacific/Auckland',
 
+    // Allow "Reset demo data" (UI button and watchdog:reset-demo). Off in production by default.
+    'demo_reset_enabled' => (bool) env('WATCHDOG_DEMO_RESET', env('APP_ENV', 'production') !== 'production'),
+
     'late_rent' => [
         // Rent this many days overdue (or more) is flagged. 1-2 days is treated as normal noise.
         'min_days_late' => 3,

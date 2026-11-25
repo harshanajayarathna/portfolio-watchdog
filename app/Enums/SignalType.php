@@ -9,4 +9,15 @@ enum SignalType: string
     case InspectionDue = 'inspection_due';
     case LeaseExpiry = 'lease_expiry';
     case ComplianceDue = 'compliance_due';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::LateRent => 'Late rent',
+            self::RepeatMaintenance => 'Repeat maintenance',
+            self::InspectionDue => 'Inspection due',
+            self::LeaseExpiry => 'Lease ending',
+            self::ComplianceDue => 'Healthy Homes compliance',
+        };
+    }
 }

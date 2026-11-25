@@ -61,6 +61,33 @@ class Signal extends Model
     }
 
     /**
+     * Resolved = nothing left for a human to do: every proposed action is decided,
+     * or a "needs review" signal has been marked as reviewed.
+     */
+    public function isResolved(): bool
+    {
+        return match ($this->status) {
+            SignalStatus::Reviewed => true,
+            SignalStatus::Reasoned => $this->proposedActions->every(fn (ProposedAction $action) => ! $action->isPending()),
+            default => false,
+        };
+    }
+
+    /**
+     * When the last decision was made, or null if the signal isn't resolved.
+     */
+    public function resolvedAt(): ?CarbonImmutable
+    {
+        if (! $this->isResolved()) {
+            return null;
+        }
+
+        return $this->status === SignalStatus::Reviewed
+            ? $this->updated_at
+            : $this->proposedActions->max('decided_at');
+    }
+
+    /**
      * One or two actions, main action first.
      *
      * @return HasMany<ProposedAction, $this>
