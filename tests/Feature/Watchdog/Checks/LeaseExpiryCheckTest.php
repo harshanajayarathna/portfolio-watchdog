@@ -33,6 +33,37 @@ it('flags a lease ending within 90 days with no renewal offered', function () {
         ]);
 });
 
+it('calculates the notice window (90 to 21 days before the end date)', function () {
+    Tenant::factory()->create(['lease_end' => scanDate()->addDays(55)]);
+
+    $facts = (new LeaseExpiryCheck)->run(scanDate())->first()->facts;
+
+    expect($facts)->toMatchArray([
+        'notice_window_opens' => '2026-05-11',
+        'notice_deadline' => '2026-07-19',
+        'days_until_notice_deadline' => 34,
+        'inside_notice_window' => true,
+    ]);
+});
+
+it('shows when the notice deadline has passed', function () {
+    Tenant::factory()->create(['lease_end' => scanDate()->addDays(10)]);
+
+    $facts = (new LeaseExpiryCheck)->run(scanDate())->first()->facts;
+
+    expect($facts['days_until_notice_deadline'])->toBe(-11)
+        ->and($facts['inside_notice_window'])->toBeFalse();
+});
+
+it('counts the deadline day itself as inside the window', function () {
+    Tenant::factory()->create(['lease_end' => scanDate()->addDays(21)]);
+
+    $facts = (new LeaseExpiryCheck)->run(scanDate())->first()->facts;
+
+    expect($facts['days_until_notice_deadline'])->toBe(0)
+        ->and($facts['inside_notice_window'])->toBeTrue();
+});
+
 it('includes the 90th day in the window', function () {
     Tenant::factory()->create(['lease_end' => scanDate()->addDays(90)]);
 

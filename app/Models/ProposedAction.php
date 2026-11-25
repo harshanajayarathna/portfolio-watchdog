@@ -4,20 +4,18 @@ namespace App\Models;
 
 use App\Enums\ActionStatus;
 use App\Enums\ActionType;
-use App\Enums\Priority;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * The AI's suggested response to a signal, waiting for a human decision.
+ * One action the AI suggests for a signal, waiting for a human decision.
+ * The judgement behind it (priority, summary, reasoning) is on the signal.
  *
  * @property int $id
  * @property int $signal_id
- * @property Priority $priority
- * @property string $summary
- * @property string $reasoning
+ * @property int $position
  * @property ActionType $action_type
  * @property string|null $draft_message
  * @property string|null $final_message
@@ -31,8 +29,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read User|null $decider
  */
 #[Fillable([
-    'signal_id', 'priority', 'summary', 'reasoning', 'action_type', 'draft_message',
-    'final_message', 'requires_approval', 'status', 'decided_by', 'decided_at',
+    'signal_id', 'position', 'action_type', 'draft_message', 'final_message',
+    'requires_approval', 'status', 'decided_by', 'decided_at',
 ])]
 class ProposedAction extends Model
 {
@@ -60,7 +58,6 @@ class ProposedAction extends Model
     protected function casts(): array
     {
         return [
-            'priority' => Priority::class,
             'action_type' => ActionType::class,
             'status' => ActionStatus::class,
             'requires_approval' => 'boolean',

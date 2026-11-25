@@ -5,10 +5,10 @@ namespace App\Watchdog;
 use App\Enums\ActionType;
 use App\Enums\Priority;
 use App\Enums\SignalType;
-use App\Watchdog\Data\ActionProposal;
 
 /**
- * Decides whether a proposed action needs a human to approve it.
+ * Decides whether a proposed action needs a human to approve it. Checked per action,
+ * so an issue with two actions can have one that needs approval and one that doesn't.
  *
  * This is deliberately plain PHP, not part of the prompt: the AI's output can't
  * switch off human review for serious matters, even if it rates them "low".
@@ -28,10 +28,10 @@ class ApprovalPolicy
         ActionType::BookInspection,
     ];
 
-    public function requiresApproval(SignalType $type, ActionProposal $proposal): bool
+    public function requiresApproval(SignalType $type, Priority $priority, ActionType $actionType): bool
     {
-        return $proposal->priority === Priority::High
+        return $priority === Priority::High
             || in_array($type, self::ALWAYS_REVIEW, true)
-            || in_array($proposal->actionType, self::EXTERNAL_ACTIONS, true);
+            || in_array($actionType, self::EXTERNAL_ACTIONS, true);
     }
 }

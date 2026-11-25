@@ -30,6 +30,10 @@ class LeaseExpiryCheck implements Check
 
     private function signalFor(Tenant $tenant, CarbonImmutable $today): SignalData
     {
+        // The rule calculates the notice window; the AI only reasons about it.
+        $noticeWindowOpens = $tenant->lease_end->subDays(Config::integer('watchdog.lease_expiry.notice_period_opens_days_before_end'));
+        $noticeDeadline = $tenant->lease_end->subDays(Config::integer('watchdog.lease_expiry.notice_period_closes_days_before_end'));
+
         return new SignalData(
             type: SignalType::LeaseExpiry,
             propertyId: $tenant->property_id,
@@ -44,6 +48,11 @@ class LeaseExpiryCheck implements Check
                 'tenancy_length_months' => (int) $tenant->lease_start->diffInMonths($today),
                 'weekly_rent' => (float) $tenant->weekly_rent,
                 'renewal_offered' => false,
+                'notice_window_opens' => $noticeWindowOpens->toDateString(),
+                'notice_deadline' => $noticeDeadline->toDateString(),
+                // Negative once the deadline has passed.
+                'days_until_notice_deadline' => (int) $today->diffInDays($noticeDeadline),
+                'inside_notice_window' => $today->betweenIncluded($noticeWindowOpens, $noticeDeadline),
             ],
         );
     }

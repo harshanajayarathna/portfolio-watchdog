@@ -36,6 +36,12 @@ return [
         // Flag leases ending within this many days with no renewal offered.
         // 90 days gives the owner time to decide well before any notice deadline.
         'window_days' => 90,
+        // Tenancy Services: a landlord's notice not to continue a fixed-term tenancy must be
+        // given in the "effective period", 90 to 21 days before the end date. If no notice is
+        // given, the tenancy becomes periodic. These are legal rules, kept here so a law change
+        // is a config change.
+        'notice_period_opens_days_before_end' => 90,
+        'notice_period_closes_days_before_end' => 21,
     ],
 
     'compliance_due' => [

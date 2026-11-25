@@ -10,10 +10,14 @@ beforeEach(function () {
 
 it('reasons about every new signal and prints the proposals', function () {
     Signal::factory()->count(2)->create();
-    Http::fake(['api.anthropic.com/*' => Http::response(claudeBody(validProposal()))]);
+    Http::fake(['api.anthropic.com/*' => Http::response(claudeBody(validProposal([
+        'actions' => [draftAction('text_tenant', 'Hi Sam'), draftAction('email_owner', 'Subject: Arrears')],
+    ])))]);
 
     $this->artisan('watchdog:reason')
         ->expectsOutputToContain('Summary:   '.validProposal()['summary'])
+        ->expectsOutputToContain('Action 1: text_tenant (requires approval)')
+        ->expectsOutputToContain('Action 2: email_owner (requires approval)')
         ->assertSuccessful();
 
     expect(Signal::where('status', SignalStatus::Reasoned)->count())->toBe(2);

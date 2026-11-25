@@ -34,9 +34,37 @@ it('returns a validated proposal from a structured response', function () {
 
     expect($result->succeeded())->toBeTrue()
         ->and($result->proposal->priority)->toBe(Priority::Low)
-        ->and($result->proposal->actionType)->toBe(ActionType::TextTenant)
-        ->and($result->proposal->draftMessage)->toContain('friendly reminder');
+        ->and($result->proposal->actions)->toHaveCount(1)
+        ->and($result->proposal->actions[0]->actionType)->toBe(ActionType::TextTenant)
+        ->and($result->proposal->actions[0]->draftMessage)->toContain('friendly reminder');
 });
+
+it('accepts two actions for two different people, main action first', function () {
+    Http::fake(['api.anthropic.com/*' => Http::response(claudeBody(validProposal([
+        'priority' => 'high',
+        'actions' => [draftAction('text_tenant', 'Hi Sam...'), draftAction('email_owner', 'Subject: Arrears...')],
+    ])))]);
+
+    $actions = reason($this->input)->proposal->actions;
+
+    expect($actions)->toHaveCount(2)
+        ->and($actions[0]->actionType)->toBe(ActionType::TextTenant)
+        ->and($actions[1]->actionType)->toBe(ActionType::EmailOwner);
+});
+
+it('rejects an invalid list of actions', function (array $actions, string $error) {
+    Http::fake(['api.anthropic.com/*' => Http::response(claudeBody(validProposal(['actions' => $actions])))]);
+
+    $result = reason($this->input);
+
+    expect($result->succeeded())->toBeFalse()
+        ->and($result->errors[0])->toContain($error);
+})->with([
+    'no actions' => [[], 'actions field is required'],
+    'more than two' => [[draftAction('text_tenant'), draftAction('email_owner'), draftAction('create_task')], 'must not have more than 2 items'],
+    'same type twice' => [[draftAction('text_tenant'), draftAction('text_tenant')], 'duplicate value'],
+    'no_action with another action' => [[draftAction('no_action', null), draftAction('create_task')], 'no_action cannot be combined'],
+]);
 
 it('sends the model, system prompt, facts and JSON schema to the Messages API', function () {
     Http::fake(['api.anthropic.com/*' => Http::response(claudeBody(validProposal()))]);
@@ -49,7 +77,7 @@ it('sends the model, system prompt, facts and JSON schema to the Messages API', 
         && $request['model'] === 'claude-sonnet-5-5'
         && $request['output_config']['effort'] === 'medium'
         && $request['output_config']['format']['type'] === 'json_schema'
-        && $request['output_config']['format']['schema']['required'] === ['priority', 'summary', 'reasoning', 'action_type', 'draft_message']
+        && $request['output_config']['format']['schema']['required'] === ['priority', 'summary', 'reasoning', 'actions']
         && str_contains($request['system'], 'New Zealand residential property manager')
         && str_contains($request['messages'][0]['content'], "Today's date (New Zealand): 2026-06-15")
         && str_contains($request['messages'][0]['content'], '"days_late": 3'));
@@ -88,18 +116,19 @@ it('rejects a refused or cut-off response', function (string $stopReason) {
 })->with(['refusal', 'max_tokens']);
 
 it('requires a draft message unless the action is no_action', function () {
-    Http::fake(['api.anthropic.com/*' => Http::response(claudeBody(validProposal(['draft_message' => null])))]);
+    Http::fake(['api.anthropic.com/*' => Http::response(claudeBody(validProposal([
+        'actions' => [draftAction('text_tenant', null)],
+    ])))]);
 
-    expect(reason($this->input)->errors[0])->toContain('draft message');
+    expect(reason($this->input)->errors[0])->toContain('actions.0.draft_message field is required');
 });
 
 it('accepts no_action without a draft message', function () {
     Http::fake(['api.anthropic.com/*' => Http::response(claudeBody(validProposal([
-        'action_type' => 'no_action',
-        'draft_message' => null,
+        'actions' => [draftAction('no_action', null)],
     ])))]);
 
-    expect(reason($this->input)->proposal->actionType)->toBe(ActionType::NoAction);
+    expect(reason($this->input)->proposal->actions[0]->actionType)->toBe(ActionType::NoAction);
 });
 
 it('treats a timeout as a per-signal failure', function () {
@@ -150,6 +179,6 @@ it('logs every call with tokens, latency and outcome, but never the API key', fu
         ])
         ->and($logs[1]->context['latency_ms'])->toBeInt()
         ->and($logs[1]->context['prompt_version'])->toHaveLength(8)
-        ->and($logs[1]->context['result']['action_type'])->toBe('text_tenant')
+        ->and($logs[1]->context['result']['actions'][0]['action_type'])->toBe('text_tenant')
         ->and(ActivityLog::all()->toJson())->not->toContain('test-key');
 });

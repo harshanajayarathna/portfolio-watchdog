@@ -46,10 +46,21 @@ function validProposal(array $overrides = []): array
         'priority' => 'low',
         'summary' => 'Reliable tenant is 3 days late; likely an oversight.',
         'reasoning' => 'Six months of on-time payments suggests a missed automatic payment.',
-        'action_type' => 'text_tenant',
-        'draft_message' => 'Hi Sam, just a friendly reminder that this week\'s rent of $650 is outstanding. [Property Manager]',
+        'actions' => [
+            draftAction('text_tenant', 'Hi Sam, just a friendly reminder that this week\'s rent of $650 is outstanding. [Property Manager]'),
+        ],
         ...$overrides,
     ];
+}
+
+/**
+ * One entry of the AI's "actions" list.
+ *
+ * @return array{action_type: string, draft_message: string|null}
+ */
+function draftAction(string $actionType, ?string $draftMessage = 'Message'): array
+{
+    return ['action_type' => $actionType, 'draft_message' => $draftMessage];
 }
 
 /**

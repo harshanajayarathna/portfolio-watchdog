@@ -8,9 +8,12 @@ use App\Models\ProposedAction;
 use App\Models\Signal;
 use App\Watchdog\Data\ReasoningInput;
 use App\Watchdog\Exceptions\ClaudeConfigurationError;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
- * Turns one signal into a stored proposed action (or marks it for human review).
+ * Turns one signal into the AI's judgement plus stored proposed actions
+ * (or marks it for human review).
  */
 class SignalProcessor
 {
@@ -21,11 +24,11 @@ class SignalProcessor
     ) {}
 
     /**
-     * @return ProposedAction|null Null when the AI failed and the signal needs human review.
+     * @return Collection<int, ProposedAction>|null Null when the AI failed and the signal needs human review.
      *
      * @throws ClaudeConfigurationError When the API can't be used at all. The signal stays "new".
      */
-    public function process(Signal $signal): ?ProposedAction
+    public function process(Signal $signal): ?Collection
     {
         $result = $this->reasoner->reason(ReasoningInput::fromSignal($signal, PortfolioClock::today()));
 
@@ -44,14 +47,26 @@ class SignalProcessor
 
         $proposal = $result->proposal;
 
-        $action = $signal->proposedAction()->create([
-            ...$proposal->toArray(),
-            'requires_approval' => $this->approvalPolicy->requiresApproval($signal->type, $proposal),
-            'status' => ActionStatus::Pending,
-        ]);
+        // All or nothing: never leave a signal with a judgement but only some of its actions.
+        DB::transaction(function () use ($signal, $proposal) {
+            $signal->update([
+                'status' => SignalStatus::Reasoned,
+                'priority' => $proposal->priority,
+                'summary' => $proposal->summary,
+                'reasoning' => $proposal->reasoning,
+            ]);
 
-        $signal->update(['status' => SignalStatus::Reasoned]);
+            foreach ($proposal->actions as $index => $action) {
+                $signal->proposedActions()->create([
+                    'position' => $index + 1,
+                    'action_type' => $action->actionType,
+                    'draft_message' => $action->draftMessage,
+                    'requires_approval' => $this->approvalPolicy->requiresApproval($signal->type, $proposal->priority, $action->actionType),
+                    'status' => ActionStatus::Pending,
+                ]);
+            }
+        });
 
-        return $action;
+        return $signal->proposedActions()->get();
     }
 }

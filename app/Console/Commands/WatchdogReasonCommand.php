@@ -9,6 +9,7 @@ use App\Watchdog\ActivityLogger;
 use App\Watchdog\Exceptions\ClaudeConfigurationError;
 use App\Watchdog\SignalProcessor;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Collection;
 
 class WatchdogReasonCommand extends Command
 {
@@ -34,7 +35,7 @@ class WatchdogReasonCommand extends Command
             $this->line("<options=bold>{$signal->type->value}</> @ {$signal->property->fullAddress()}");
 
             try {
-                $action = $processor->process($signal);
+                $actions = $processor->process($signal);
             } catch (ClaudeConfigurationError $e) {
                 $logger->log('reasoning_stopped', $e->getMessage());
                 $this->error("Stopped: {$e->getMessage()}");
@@ -42,25 +43,32 @@ class WatchdogReasonCommand extends Command
                 return self::FAILURE;
             }
 
-            $action === null
+            $actions === null
                 ? $this->warn('  Needs human review: the AI failed twice. See the activity log for details.')
-                : $this->printAction($action);
+                : $this->printResult($signal, $actions);
         }
 
         return self::SUCCESS;
     }
 
-    private function printAction(ProposedAction $action): void
+    /**
+     * @param  Collection<int, ProposedAction>  $actions
+     */
+    private function printResult(Signal $signal, Collection $actions): void
     {
-        $approval = $action->requires_approval ? 'requires approval' : 'no approval needed';
+        $this->line("  Priority:  <options=bold>{$signal->priority?->value}</>");
+        $this->line("  Summary:   {$signal->summary}");
+        $this->line("  Reasoning: {$signal->reasoning}");
 
-        $this->line("  Priority: <options=bold>{$action->priority->value}</>  |  Action: {$action->action_type->value}  |  {$approval}");
-        $this->line("  Summary:   {$action->summary}");
-        $this->line("  Reasoning: {$action->reasoning}");
+        foreach ($actions as $action) {
+            $approval = $action->requires_approval ? 'requires approval' : 'no approval needed';
 
-        if ($action->draft_message !== null) {
-            $this->line('  Draft message:');
-            $this->line('    '.str_replace("\n", "\n    ", $action->draft_message));
+            $this->newLine();
+            $this->line("  Action {$action->position}: <options=bold>{$action->action_type->value}</> ({$approval})");
+
+            if ($action->draft_message !== null) {
+                $this->line('    '.str_replace("\n", "\n    ", $action->draft_message));
+            }
         }
     }
 }

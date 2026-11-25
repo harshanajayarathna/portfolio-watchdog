@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\ActionStatus;
+use App\Enums\ActionType;
+use App\Enums\Priority;
 use App\Enums\SignalStatus;
 use App\Enums\SignalType;
 use App\Models\ActivityLog;
@@ -28,25 +30,45 @@ beforeEach(function () {
     ]);
 });
 
-it('stores a pending proposed action and marks the signal reasoned', function () {
+it('stores the judgement on the signal and a pending proposed action', function () {
     Http::fake(['api.anthropic.com/*' => Http::response(claudeBody(validProposal()))]);
 
-    $action = app(SignalProcessor::class)->process($this->signal);
+    $actions = app(SignalProcessor::class)->process($this->signal);
+    $signal = $this->signal->fresh();
 
-    expect($action->status)->toBe(ActionStatus::Pending)
-        ->and($action->summary)->toBe(validProposal()['summary'])
-        ->and($action->requires_approval)->toBeTrue() // late rent always needs approval
-        ->and($this->signal->fresh()->status)->toBe(SignalStatus::Reasoned);
+    expect($signal->status)->toBe(SignalStatus::Reasoned)
+        ->and($signal->priority)->toBe(Priority::Low)
+        ->and($signal->summary)->toBe(validProposal()['summary'])
+        ->and($actions)->toHaveCount(1)
+        ->and($actions[0]->position)->toBe(1)
+        ->and($actions[0]->action_type)->toBe(ActionType::TextTenant)
+        ->and($actions[0]->status)->toBe(ActionStatus::Pending)
+        ->and($actions[0]->requires_approval)->toBeTrue(); // late rent always needs approval
+});
+
+it('stores two actions in order, each with its own approval decision', function () {
+    $signal = Signal::factory()->create(['type' => SignalType::RepeatMaintenance]);
+    Http::fake(['api.anthropic.com/*' => Http::response(claudeBody(validProposal([
+        'priority' => 'medium',
+        'actions' => [draftAction('create_task', 'Book a plumber'), draftAction('email_owner', 'Subject: Plumbing')],
+    ])))]);
+
+    $actions = app(SignalProcessor::class)->process($signal);
+
+    expect($actions->pluck('action_type')->all())->toBe([ActionType::CreateTask, ActionType::EmailOwner])
+        ->and($actions->pluck('position')->all())->toBe([1, 2])
+        ->and($actions[0]->requires_approval)->toBeFalse() // internal task, medium priority
+        ->and($actions[1]->requires_approval)->toBeTrue(); // contacts the owner
 });
 
 it('marks the signal for human review when the AI fails twice', function () {
     Http::fake(['api.anthropic.com/*' => Http::response(claudeBody('not json'))]);
 
-    $action = app(SignalProcessor::class)->process($this->signal);
+    $actions = app(SignalProcessor::class)->process($this->signal);
 
-    expect($action)->toBeNull()
+    expect($actions)->toBeNull()
         ->and($this->signal->fresh()->status)->toBe(SignalStatus::NeedsReview)
-        ->and($this->signal->proposedAction()->exists())->toBeFalse()
+        ->and($this->signal->proposedActions()->exists())->toBeFalse()
         ->and(ActivityLog::where('event', 'signal_needs_review')->first()->context['errors'])->toHaveCount(2);
 });
 
