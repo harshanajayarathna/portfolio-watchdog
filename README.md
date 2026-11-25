@@ -18,7 +18,7 @@ Every day at 7:00am New Zealand time (or when someone clicks **Run scan now**):
 
 1. **Rule checks** (plain PHP) scan the portfolio for five kinds of problem: late rent, repeated
    maintenance, inspections due, leases ending without a renewal decision, and Healthy Homes
-   compliance deadlines. Each problem becomes a *signal* with structured facts (amounts,
+   compliance deadlines. Each problem becomes a _signal_ with structured facts (amounts,
    dates, payment history, notice windows).
 2. **Claude** assesses each new signal like an experienced New Zealand property manager: how
    serious it is, what should happen next (one or two actions), why, and a ready-to-send draft
@@ -28,9 +28,33 @@ Every day at 7:00am New Zealand time (or when someone clicks **Run scan now**):
    recorded in an activity log.
 
 The demo portfolio has 20 Wellington-region rentals with six planted problems and several near
-misses that should *not* be flagged. For example, the agent tells apart a tenant who has paid on
+misses that should _not_ be flagged. For example, the agent tells apart a tenant who has paid on
 time for six months and is 3 days late (a friendly text) from one who is often late and now owes
 two weeks (text the tenant **and** tell the owner).
+
+## Screenshots
+
+**Today's issues**: one card per issue, most urgent first. Each proposed action has its own
+Approve, Edit and Dismiss, and is marked as needing approval or not.
+
+![Today's issues](docs/screenshots/issues.png)
+
+**Why?** The AI's reasoning sits next to the rule check's facts, so you can see the judgement is
+grounded in the data.
+
+![AI reasoning next to the facts](docs/screenshots/why-panel.png)
+
+**Resolved today**: decided issues collapse to a compact row at the bottom.
+
+![Resolved issues](docs/screenshots/resolved.png)
+
+**Activity log**: every scan, AI call (model, tokens, latency, prompt version) and human decision.
+
+![Activity log](docs/screenshots/activity-log.png)
+
+**Evals**: score, per-scenario checks and the AI's output, with the history of prompt versions.
+
+![Evals page](docs/screenshots/evals.png)
 
 ## How it works
 
@@ -52,14 +76,14 @@ flowchart TD
 
 ### Who does what
 
-| Responsibility | Done by | Why |
-| --- | --- | --- |
-| Find problems (thresholds such as "3+ days late", "3 jobs of one category in 90 days") | **Rules** | Deterministic, testable and free. Thresholds live in `config/watchdog.php`. |
-| Calculate dates, arrears, payment history, notice windows, occupancy | **Rules** | The AI is given facts, never asked to do date maths. |
-| Judge severity, choose actions, explain why, draft messages | **AI** | Judgement and language are what the model is good at. |
-| Decide which actions need human approval | **Rules** (`ApprovalPolicy`) | The AI can't switch off oversight, even if it rates something "low". |
-| Approve, edit or dismiss each action; fill in placeholders | **Human** | Nothing is sent without a person's decision. |
-| Block sending a message that still contains `[date/time]` etc. | **Rules** | Enforced on the server, not just in the UI. |
+| Responsibility                                                                         | Done by                      | Why                                                                         |
+| -------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------- |
+| Find problems (thresholds such as "3+ days late", "3 jobs of one category in 90 days") | **Rules**                    | Deterministic, testable and free. Thresholds live in `config/watchdog.php`. |
+| Calculate dates, arrears, payment history, notice windows, occupancy                   | **Rules**                    | The AI is given facts, never asked to do date maths.                        |
+| Judge severity, choose actions, explain why, draft messages                            | **AI**                       | Judgement and language are what the model is good at.                       |
+| Decide which actions need human approval                                               | **Rules** (`ApprovalPolicy`) | The AI can't switch off oversight, even if it rates something "low".        |
+| Approve, edit or dismiss each action; fill in placeholders                             | **Human**                    | Nothing is sent without a person's decision.                                |
+| Block sending a message that still contains `[date/time]` etc.                         | **Rules**                    | Enforced on the server, not just in the UI.                                 |
 
 ## Key design decisions
 
@@ -69,7 +93,7 @@ flowchart TD
   the action is `no_action`) and for refused or cut-off responses.
 - **Two kinds of failure.** A bad API key or unknown model stops the scan with a clear message,
   because every issue would fail the same way. A timeout or bad output affects only one issue:
-  it is retried once, then marked *needs human review*, and the scan carries on.
+  it is retried once, then marked _needs human review_, and the scan carries on.
 - **Human oversight is code, not prompt.** High-priority issues, late rent, compliance, and any
   message to a tenant or owner always require approval, whatever the AI says.
 - **Data minimisation.** The AI receives names, dates and amounts, never email addresses or phone
@@ -105,24 +129,24 @@ checks produce:
 
 Each answer is scored by plain-PHP checks:
 
-| Check | Passes when |
-| --- | --- |
-| Priority | It is in the scenario's *accepted set*, e.g. `high or medium` where reasonable people could disagree |
-| Actions | The set of 1–2 actions matches one of the accepted sets (order ignored) |
-| Must contain | Key facts appear, e.g. the correct amount or deadline date |
+| Check            | Passes when                                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Priority         | It is in the scenario's _accepted set_, e.g. `high or medium` where reasonable people could disagree                                                          |
+| Actions          | The set of 1–2 actions matches one of the accepted sets (order ignored)                                                                                       |
+| Must contain     | Key facts appear, e.g. the correct amount or deadline date                                                                                                    |
 | Must not contain | No forbidden phrase appears in a draft: scenario-specific ones, plus invented-fact phrases such as "thanks for reporting" or "as discussed" in every scenario |
-| Greeting names | Every name in a greeting ("Hi …", "Dear …", "Kia ora …") comes from the input, so the AI can't invent a tenant |
-| Approval | `ApprovalPolicy` gives the human-approval requirement the scenario needs |
+| Greeting names   | Every name in a greeting ("Hi …", "Dear …", "Kia ora …") comes from the input, so the AI can't invent a tenant                                                |
+| Approval         | `ApprovalPolicy` gives the human-approval requirement the scenario needs                                                                                      |
 
 One scenario is also flagged for a human read, because phrase checks can't catch every wording.
 
 ### Results
 
-| Run | Prompt | Score | What changed |
-| --- | --- | --- | --- |
-| 1 | `43ea5777` | 17/19 | Baseline. The AI wrote an inspection notice to a vacant property, and proposed a reasonable action set the scenario didn't accept. |
-| 2 | `9b839378` | 18/19 | Rule checks now state `occupied: true/false`. Two prompt rules: don't contact a tenant at a vacant property; don't introduce thresholds or timeframes that aren't in the facts. A text plus an internal task became an accepted answer for the habitual 5-days-late tenant. |
-| 3 | `9b839378`, ×3 | **19/19** (57/57 runs) | Prompt unchanged. One accepted action set was widened after reviewing the answer. |
+| Run | Prompt         | Score                  | What changed                                                                                                                                                                                                                                                                |
+| --- | -------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `43ea5777`     | 17/19                  | Baseline. The AI wrote an inspection notice to a vacant property, and proposed a reasonable action set the scenario didn't accept.                                                                                                                                          |
+| 2   | `9b839378`     | 18/19                  | Rule checks now state `occupied: true/false`. Two prompt rules: don't contact a tenant at a vacant property; don't introduce thresholds or timeframes that aren't in the facts. A text plus an internal task became an accepted answer for the habitual 5-days-late tenant. |
+| 3   | `9b839378`, ×3 | **19/19** (57/57 runs) | Prompt unchanged. One accepted action set was widened after reviewing the answer.                                                                                                                                                                                           |
 
 In the 3× run, every scenario gave the same priority every time. Actions varied only in the two
 prompt-injection scenarios, between equally valid combinations; none ever chose `no_action` or
@@ -179,23 +203,23 @@ composer run dev                # app on http://localhost:8000
 
 ### Commands
 
-| Command | What it does |
-| --- | --- |
-| `php artisan watchdog:scan` | Rule checks, then AI assessment of every new issue. About US$0.07 for the six demo issues. Known issues are never re-sent. |
-| `php artisan watchdog:eval` | Runs the eval scenarios against the real model (`--repeat=N`, `--only=name`). |
+| Command                           | What it does                                                                                                                                                       |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `php artisan watchdog:scan`       | Rule checks, then AI assessment of every new issue. About US$0.07 for the six demo issues. Known issues are never re-sent.                                         |
+| `php artisan watchdog:eval`       | Runs the eval scenarios against the real model (`--repeat=N`, `--only=name`).                                                                                      |
 | `php artisan watchdog:reset-demo` | Deletes issues, decisions and the activity log, and re-seeds the portfolio (users are kept). Disabled when `APP_ENV=production` unless `WATCHDOG_DEMO_RESET=true`. |
-| `php artisan schedule:work` | Runs the scheduler locally (the scan fires at 7:00am NZ). In production, use the standard cron entry `* * * * * php artisan schedule:run`. |
-| `php artisan test` | 199 Pest tests. They never call the real API (see below). |
+| `php artisan schedule:work`       | Runs the scheduler locally (the scan fires at 7:00am NZ). In production, use the standard cron entry `* * * * * php artisan schedule:run`.                         |
+| `php artisan test`                | 199 Pest tests. They never call the real API (see below).                                                                                                          |
 
 ### Configuration
 
-| Setting | Default | Purpose |
-| --- | --- | --- |
-| `ANTHROPIC_API_KEY` | none | Required. Never committed. |
-| `ANTHROPIC_MODEL` | `claude-sonnet-5-5` | Model used for assessments and evals. |
-| `ANTHROPIC_EFFORT` | `medium` | How hard the model thinks (`low` … `max`). Medium keeps a daily scan affordable. |
-| `ANTHROPIC_PRICE_INPUT_PER_MTOK` / `_OUTPUT_` | `2` / `10` | USD per million tokens (Sonnet 5.5's published prices), for eval cost reporting. |
-| `config/watchdog.php` | | Every business threshold, plus the legal notice window (90–21 days before a fixed term ends). |
+| Setting                                       | Default             | Purpose                                                                                       |
+| --------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------- |
+| `ANTHROPIC_API_KEY`                           | none                | Required. Never committed.                                                                    |
+| `ANTHROPIC_MODEL`                             | `claude-sonnet-5-5` | Model used for assessments and evals.                                                         |
+| `ANTHROPIC_EFFORT`                            | `medium`            | How hard the model thinks (`low` … `max`). Medium keeps a daily scan affordable.              |
+| `ANTHROPIC_PRICE_INPUT_PER_MTOK` / `_OUTPUT_` | `2` / `10`          | USD per million tokens (Sonnet 5.5's published prices), for eval cost reporting.              |
+| `config/watchdog.php`                         |                     | Every business threshold, plus the legal notice window (90–21 days before a fixed term ends). |
 
 ## Tests
 
@@ -204,6 +228,7 @@ php artisan test
 ```
 
 199 Pest tests cover:
+
 - every rule check, including **near misses that must not be flagged**;
 - a whole-portfolio test that the seeded data produces exactly the six planted problems;
 - the AI client and reasoner: retries, error handling, validation, logging;
@@ -272,7 +297,7 @@ database/seeders/PortfolioSeeder.php    20 rentals, six planted problems, near m
 - **Multi-tenancy.** An `agency_id` on every table with global scopes and tests that prove one
   agency can never see another's data. Thresholds and prompt additions configurable per agency.
 - **Monitoring.** Error tracking plus metrics and alerts on the things that matter for an AI
-  feature: AI failure and *needs review* rates, latency, tokens and cost per scan, and approval
+  feature: AI failure and _needs review_ rates, latency, tokens and cost per scan, and approval
   versus dismissal rates by issue type (a rising dismissal rate means the AI's judgement is drifting).
 - **Prompt versioning as a release process.** Prompt changes go through code review with the
   eval suite as a CI gate (no merge if the score drops). Store the prompt version on every
